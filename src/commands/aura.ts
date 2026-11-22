@@ -8,8 +8,12 @@ import {
 import { errorReply } from '../util/errorHandling';
 import { randInt } from '../util/math';
 
+/** The fixed aura reported for the bot owner (`env.OWNER_ID`). */
+const OWNER_AURA = 9999;
+
 /**
- * A command that allows users to check their aura number or the aura number of another user. The aura number is randomly generated between 1 and 1000.
+ * A command that allows users to check their aura number or the aura number of another user. The aura number is randomly generated
+ * between 1 and 1000, except for the bot owner, who always has {@link OWNER_AURA}.
  */
 export const aura: Command = {
 	definition: {
@@ -24,7 +28,7 @@ export const aura: Command = {
 			},
 		],
 	},
-	handler: async (interaction) => {
+	handler: async (interaction, env) => {
 		const i = interaction as APIChatInputApplicationCommandInteraction;
 		const invoker = i.member?.user ?? i.user;
 		if (!invoker) {
@@ -40,7 +44,9 @@ export const aura: Command = {
 			target = i.data.resolved.users[option.value];
 		}
 
-		const content = `<@${target.id}> has ${randInt(1, 1000)} aura`;
+		const isOwner = Boolean(env.OWNER_ID) && target.id === env.OWNER_ID;
+		const auraValue = isOwner ? OWNER_AURA : randInt(1, 1000);
+		const content = `<@${target.id}> has ${auraValue} aura`;
 		return {
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
