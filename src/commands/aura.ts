@@ -47,7 +47,7 @@ export const aura: Command = {
 		const isOwner = Boolean(env.OWNER_ID) && target.id === env.OWNER_ID;
 		let auraValue = isOwner ? OWNER_AURA : randInt(1, 1000);
 		if (target.id === '1450544501222543646') {
-			auraValue = 9967;
+			auraValue = 9969;
 		}
 		const content = `<@${target.id}> has ${auraValue} aura`;
 		return {
