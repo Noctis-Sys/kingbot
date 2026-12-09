@@ -90,6 +90,15 @@ export default {
 			return Response.json(await command.componentHandler(interaction, env, ctx));
 		}
 
+		if (interaction.type === InteractionType.ModalSubmit) {
+			console.log(`[${interaction.data.custom_id}] Modal submit interaction received`);
+			console.log(interaction.data.components);
+
+			return Response.json({
+				type: InteractionResponseType.ChannelMessageWithSource,
+				data: { content: 'Modal submit interaction received', flags: MessageFlags.Ephemeral },
+			});
+		}
 		return new Response('Unhandled interaction type', { status: 400 });
 	},
 } satisfies ExportedHandler<Env>;

@@ -1,7 +1,11 @@
-import { APIChatInputApplicationCommandInteraction, APIApplicationCommandAutocompleteInteraction } from 'discord-api-types/v10';
+import {
+	APIChatInputApplicationCommandInteraction,
+	APIApplicationCommandAutocompleteInteraction,
+	APIMessageComponentInteraction,
+} from 'discord-api-types/v10';
 
 export function isAllowed(
-	interaction: APIChatInputApplicationCommandInteraction | APIApplicationCommandAutocompleteInteraction,
+	interaction: APIChatInputApplicationCommandInteraction | APIApplicationCommandAutocompleteInteraction | APIMessageComponentInteraction,
 	env: Env,
 ): boolean {
 	const user = interaction.member?.user ?? interaction.user;

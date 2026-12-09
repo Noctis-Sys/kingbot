@@ -6,6 +6,9 @@ import {
 	MessageFlags,
 	type APIChatInputApplicationCommandInteraction,
 	type APIApplicationCommandAutocompleteInteraction,
+	type APIMessageComponentInteraction,
+	APIModalInteractionResponseCallbackComponent,
+	APIModalInteractionResponseCallbackData,
 } from 'discord-api-types/v10';
 import type { Command } from './types';
 import { errorReply } from '../util/errorHandling';
@@ -13,7 +16,7 @@ import { getStringOption, getAutocompleteOption } from '../util/options';
 import { getRosterData, getSensProfile, getGlobalSensProfile, SensProfile } from '../db/query';
 import { ALL_CHARACTERS, isAllCharacters, suggestsAllCharacters } from '../util/allCharacters';
 import { isAllowed } from '../util/verification';
-import { buildSensContainer } from '../util/formatting';
+import { buildSensContainer, SensType, sensTypeFromCode } from '../util/formatting';
 
 export const setsens: Command = {
 	developerOnly: true,
@@ -74,13 +77,45 @@ export const setsens: Command = {
 	},
 	componentHandler: async (interaction, env, ctx) => {
 		// TODO: Implement component handler
-		console.log('[setsens] Component handler not implemented');
+
+		console.log('[setsens] Component handler WIP');
 
 		// Send a modal to edit the sens profile
+		const i = interaction as APIMessageComponentInteraction;
+		console.log(i);
+		if (!isAllowed(i, env)) {
+			return errorReply('You are not allowed to use this command.');
+		}
 
+		const [slug, code] = i.data.custom_id.split(':').slice(1);
+		const sensType = sensTypeFromCode(code);
+		if (!sensType) {
+			return errorReply(`Invalid sens type code: ${code}`);
+		}
+		let charProfile: SensProfile[] = [];
+		try {
+			// "All Characters" isn't a hero_roster row; its profiles live in global_sens_data.
+			if (isAllCharacters(slug)) {
+				charProfile = await getGlobalSensProfile(env.DB);
+			} else {
+				charProfile = await getSensProfile(env.DB, slug);
+			}
+		} catch (error) {
+			console.error('[setsens] Failed to fetch sens profile:', error);
+			return errorReply('Failed to fetch sens profile. Please try again later.');
+		}
+		if (charProfile.length === 0) {
+			return errorReply(`No sens profile found for character: **${slug}**`);
+		}
+		console.log(`[setsens] Fetched sens profile for ${slug}:`, charProfile);
+		const sensProfile = charProfile.find((p) => p.type === sensType.type);
+
+		console.log(`[setsens] Fetched sens profile for ${slug} and type ${sensType.type}:`, sensProfile);
+
+		const modal = buildSensModal(slug, sensType, sensProfile, charProfile[0].name);
 		return {
-			type: InteractionResponseType.ChannelMessageWithSource,
-			data: { content: 'Component handler not implemented', flags: MessageFlags.Ephemeral },
+			type: InteractionResponseType.Modal,
+			data: modal,
 		};
 	},
 	autocomplete: async (interaction, env) => {
@@ -111,4 +146,73 @@ export const setsens: Command = {
 			},
 		};
 	},
+};
+
+const buildSensModal = (
+	slug: string,
+	sensType: SensType,
+	profile: SensProfile | undefined,
+	charProfile: string,
+): APIModalInteractionResponseCallbackData => {
+	console.log(`[setsens] Building modal for ${slug} (${sensType.type}) with profile:`, profile);
+
+	// Build the core modal structure
+	const modalTitle = `Set Sens Profile for ${charProfile}`;
+	const customId = `setsens_modal:${slug}:${sensType.code}`;
+	const components: APIModalInteractionResponseCallbackComponent[] = [];
+
+	// Set a sub title to indicate type
+	const profileTitle: APIModalInteractionResponseCallbackComponent = {
+		type: ComponentType.TextDisplay,
+		content: `**${sensType.type}**`,
+	};
+	components.push(profileTitle);
+
+	// Gather input per field, pre-filling with existing values if available
+	const xAxisInput: APIModalInteractionResponseCallbackComponent = {
+		type: ComponentType.Label,
+		label: 'X-Axis',
+		component: {
+			type: ComponentType.TextInput,
+			custom_id: 'x_axis',
+			style: 1, // Short
+			placeholder: 'Enter X-Axis value',
+			value: profile?.x_axis ?? '',
+		},
+	};
+	components.push(xAxisInput);
+
+	const yAxisInput: APIModalInteractionResponseCallbackComponent = {
+		type: ComponentType.Label,
+		label: 'Y-Axis',
+		component: {
+			type: ComponentType.TextInput,
+			custom_id: 'y_axis',
+			style: 1, // Short
+			placeholder: 'Enter Y-Axis value',
+			value: profile?.y_axis ?? '',
+		},
+	};
+	components.push(yAxisInput);
+
+	//  Add conditional DPI input
+	if (sensType.type === 'Mouse & Keyboard') {
+		const dpiInput: APIModalInteractionResponseCallbackComponent = {
+			type: ComponentType.Label,
+			label: 'DPI',
+			component: {
+				type: ComponentType.TextInput,
+				custom_id: 'dpi',
+				style: 1, // Short
+				placeholder: 'Enter DPI value',
+				value: profile?.dpi?.toString() ?? '',
+			},
+		};
+		components.push(dpiInput);
+	}
+	return {
+		title: modalTitle,
+		custom_id: customId,
+		components,
+	};
 };

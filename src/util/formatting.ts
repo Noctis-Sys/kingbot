@@ -15,6 +15,10 @@ export type SensType = (typeof SENS_TYPES)[number];
 /** Builds the accessory button for one sens type's row; `profile` is undefined when that type has no row yet. */
 export type SensButtonBuilder = (slug: string, sensType: SensType, profile: SensProfile | undefined) => APIButtonComponent;
 
+export const sensTypeFromCode = (code: string): SensType | undefined => {
+	return SENS_TYPES.find((t) => t.code === code);
+};
+
 /** Renders a character's sens profiles. Pass `buttonFor` to attach a button to each row; omit it for a read-only view. */
 export function buildSensContainer(
 	sensProfiles: SensProfile[],
