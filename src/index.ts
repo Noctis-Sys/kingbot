@@ -77,6 +77,19 @@ export default {
 			}
 		}
 
+		if (interaction.type === InteractionType.MessageComponent) {
+			const commandName = interaction.data.custom_id.split(':')[0];
+			const command = commandMap.get(commandName);
+			if (!command || !command.componentHandler) {
+				console.error(`[${commandName}] Unknown command or component handler not implemented`);
+				return Response.json({
+					type: InteractionResponseType.ChannelMessageWithSource,
+					data: { content: 'Unknown command or component handler not implemented', flags: MessageFlags.Ephemeral },
+				});
+			}
+			return Response.json(await command.componentHandler(interaction, env, ctx));
+		}
+
 		return new Response('Unhandled interaction type', { status: 400 });
 	},
 } satisfies ExportedHandler<Env>;

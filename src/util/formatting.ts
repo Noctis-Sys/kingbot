@@ -1,6 +1,6 @@
 import {
 	ComponentType,
-	ButtonStyle,
+	type APIButtonComponent,
 	type APIComponentInContainer,
 	type APIContainerComponent,
 	type APITextDisplayComponent,
@@ -11,7 +11,16 @@ const SENS_TYPES = [
 	{ type: 'Mouse & Keyboard', code: 'mkb', icon: '🖱️' },
 	{ type: 'Controller', code: 'controller', icon: '🎮' },
 ] as const;
-export function buildSensContainer(sensProfiles: SensProfile[], emptyMessage: string, editable: boolean): APIContainerComponent {
+export type SensType = (typeof SENS_TYPES)[number];
+/** Builds the accessory button for one sens type's row; `profile` is undefined when that type has no row yet. */
+export type SensButtonBuilder = (slug: string, sensType: SensType, profile: SensProfile | undefined) => APIButtonComponent;
+
+/** Renders a character's sens profiles. Pass `buttonFor` to attach a button to each row; omit it for a read-only view. */
+export function buildSensContainer(
+	sensProfiles: SensProfile[],
+	emptyMessage: string,
+	buttonFor?: SensButtonBuilder,
+): APIContainerComponent {
 	// Set the header text
 	const header: APITextDisplayComponent = {
 		type: ComponentType.TextDisplay,
@@ -38,16 +47,11 @@ export function buildSensContainer(sensProfiles: SensProfile[], emptyMessage: st
 			content,
 		};
 
-		if (editable) {
+		if (buttonFor) {
 			const section: APISectionComponent = {
 				type: ComponentType.Section,
 				components: [textDisplay],
-				accessory: {
-					type: ComponentType.Button,
-					style: ButtonStyle.Secondary,
-					label: profile ? `Edit` : `Set`,
-					custom_id: `setsens:${slug}:${sensType.code}`,
-				},
+				accessory: buttonFor(slug, sensType, profile),
 			};
 			components.push(section);
 		} else {

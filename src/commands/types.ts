@@ -4,6 +4,7 @@ import type {
 	RESTPostAPIApplicationCommandsJSONBody,
 	APIApplicationCommandAutocompleteInteraction,
 	APIApplicationCommandAutocompleteResponse,
+	APIMessageComponentInteraction,
 } from 'discord-api-types/v10';
 
 /**
@@ -12,6 +13,7 @@ import type {
 export interface Command {
 	definition: RESTPostAPIApplicationCommandsJSONBody;
 	handler: (interaction: APIApplicationCommandInteraction, env: Env, ctx: ExecutionContext) => Promise<APIInteractionResponse>;
+	componentHandler?: (interaction: APIMessageComponentInteraction, env: Env, ctx: ExecutionContext) => Promise<APIInteractionResponse>;
 	developerOnly?: boolean;
 	autocomplete?: (
 		interaction: APIApplicationCommandAutocompleteInteraction,

@@ -1,5 +1,7 @@
 import {
 	ApplicationCommandOptionType,
+	ButtonStyle,
+	ComponentType,
 	InteractionResponseType,
 	MessageFlags,
 	type APIChatInputApplicationCommandInteraction,
@@ -57,12 +59,28 @@ export const setsens: Command = {
 					buildSensContainer(
 						sensProfiles,
 						`No sens profiles found for character: **${query ?? ALL_CHARACTERS.name}**, click a button to edit the sens profile.`,
-						true,
+						(slug, sensType, profile) => ({
+							type: ComponentType.Button,
+							style: ButtonStyle.Secondary,
+							label: profile ? 'Edit' : 'Set',
+							custom_id: `setsens:${slug}:${sensType.code}`,
+						}),
 					),
 				],
 				flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
 				allowed_mentions: { parse: [], users: [] },
 			},
+		};
+	},
+	componentHandler: async (interaction, env, ctx) => {
+		// TODO: Implement component handler
+		console.log('[setsens] Component handler not implemented');
+
+		// Send a modal to edit the sens profile
+
+		return {
+			type: InteractionResponseType.ChannelMessageWithSource,
+			data: { content: 'Component handler not implemented', flags: MessageFlags.Ephemeral },
 		};
 	},
 	autocomplete: async (interaction, env) => {
