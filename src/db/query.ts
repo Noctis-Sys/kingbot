@@ -71,10 +71,20 @@ export async function getGlobalSensProfile(db: D1Database): Promise<SensProfile[
 /**
  * Sets the sensitivity profile for a character.
  * @param db The D1Database instance.
- * @param profile The SensProfile object containing the character's information.
+ * @param slug The slug of the character.
+ * @param profile The SensProfileUpdate object containing the character's information.
  */
-export async function setSensProfile(db: D1Database, profile: SensProfile) {
+export async function setSensProfile(db: D1Database, slug: string, profile: SensProfileUpdate) {
 	console.log('[setSensProfile] Setting sens profile:', profile);
+}
+
+/**
+ * Sets the global sensitivity profile.
+ * @param db D1Database instance.
+ * @param profile The SensProfileUpdate object containing the global profile's information.
+ */
+export async function setGlobalSensProfile(db: D1Database, profile: SensProfileUpdate) {
+	console.log('[setGlobalSensProfile] Setting global sens profile:', profile);
 }
 
 
@@ -117,14 +127,12 @@ export interface SensProfile {
  * A type representing the data needed to update a sens profile.
  * @export
  * @interface SensProfileUpdate
- * @property {string} slug - The slug of the character.
  * @property {SensType['type']} type - The type of sens profile (e.g., "Mouse & Keyboard", "Controller").
  * @property {string} x_axis - The X-axis sensitivity value.
  * @property {string} y_axis - The Y-axis sensitivity value.
  * @property {number | null} dpi - The DPI setting for Mouse & Keyboard profiles. Can be null if not applicable or unknown.
  */
 export interface SensProfileUpdate {
-	slug: string;
 	type: SensType['type'];
 	x_axis: string;
 	y_axis: string;

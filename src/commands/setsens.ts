@@ -14,10 +14,10 @@ import {
 import type { Command } from './types';
 import { errorReply } from '../util/errorHandling';
 import { getStringOption, getAutocompleteOption, getStringById } from '../util/options';
-import { getRosterData, getSensProfile, getGlobalSensProfile, SensProfile, setSensProfile } from '../db/query';
+import { getRosterData, getSensProfile, getGlobalSensProfile, SensProfile, setSensProfile, SensProfileUpdate, setGlobalSensProfile } from '../db/query';
 import { ALL_CHARACTERS, isAllCharacters, suggestsAllCharacters } from '../util/allCharacters';
 import { isAllowed } from '../util/verification';
-import { buildSensContainer, SensType, sensTypeFromCode } from '../util/formatting';
+import { buildSensContainer, DEFAULT_DPI, SensType, sensTypeFromCode } from '../util/formatting';
 
 export const setsens: Command = {
 	developerOnly: true,
@@ -122,7 +122,6 @@ export const setsens: Command = {
 			return errorReply('You are not allowed to use this command.');
 		};
 
-		// Build a sensprofile from the modal submission
 		const i = interaction as APIModalSubmitInteraction;
 		const [slug, code] = i.data.custom_id.split(':').slice(1);
 		const sensType = sensTypeFromCode(code);
@@ -131,14 +130,43 @@ export const setsens: Command = {
 		};
 
 		
+		
 
 		const x_axis = getStringById(i.data.components, `x_axis`);
 		const y_axis = getStringById(i.data.components, `y_axis`);
 		const dpiString = getStringById(i.data.components, `dpi`);
-		const dpi = dpiString ? parseInt(dpiString) : null;
 
-		if(!x_axis || !y_axis || (sensType.type === 'Mouse & Keyboard' && !dpi)) {
+		if(!x_axis || !y_axis) {
 			return errorReply('X-Axis and Y-Axis values are required.');
+		} 
+
+		let dpi: number | null = null;
+		if(sensType.type === 'Mouse & Keyboard') {
+			dpi = Number(dpiString);
+			if(!dpiString || !Number.isInteger(dpi) || dpi <= 0) {
+				return errorReply('DPI must be a positive integer.');
+			}
+		}
+
+		// Build the SensProfileUpdate object
+		const profileUpdate: SensProfileUpdate = {
+			type: sensType.type,
+			x_axis,
+			y_axis,
+			dpi
+		}
+
+		try{
+			if(isAllCharacters(slug)) {
+				// Handle global sens profile update
+				await setGlobalSensProfile(env.DB, profileUpdate);
+			} else {
+				// Handle character-specific sens profile update
+				await setSensProfile(env.DB, slug, profileUpdate);
+			}
+		} catch(error) {
+			console.error('[setsens:modalHandler] Failed to update sens profile:', error);
+			return errorReply('Failed to update sens profile. Please try again later.');
 		}
 
 		return {
@@ -234,7 +262,7 @@ const buildSensModal = (
 				type: ComponentType.TextInput,
 				custom_id: `dpi`,
 				style: 1, // Short
-				placeholder: 'Enter DPI value',
+				placeholder: `Enter a DPI value (e.g., ${DEFAULT_DPI})`,
 				value: profile?.dpi?.toString() ?? '',
 			},
 		};

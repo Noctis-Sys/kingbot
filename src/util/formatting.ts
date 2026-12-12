@@ -12,6 +12,8 @@ const SENS_TYPES = [
 	{ type: 'Controller', code: 'controller', icon: '🎮' },
 ] as const;
 export type SensType = (typeof SENS_TYPES)[number];
+/** Shown as the /setsens DPI input's placeholder hint (never submitted); matches the value seeded by migration 0006. */
+export const DEFAULT_DPI = 800;
 /** Builds the accessory button for one sens type's row; `profile` is undefined when that type has no row yet. */
 export type SensButtonBuilder = (slug: string, sensType: SensType, profile: SensProfile | undefined) => APIButtonComponent;
 
