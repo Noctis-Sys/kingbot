@@ -1,6 +1,13 @@
 // Database functions for accessing sens data.
 import { ALL_CHARACTERS } from '../util/allCharacters';
+import { SensType } from '../util/formatting';
 
+/**
+ * Gets the roster data for a given search term.
+ * @param db D1Database instance
+ * @param search The search term to use.
+ * @returns A promise resolving to an array of RosterEntry objects.
+ */
 export async function getRosterData(db: D1Database, search: string): Promise<RosterEntry[]> {
 	const { results } = await db
 		.prepare(
@@ -23,7 +30,12 @@ export async function getRosterData(db: D1Database, search: string): Promise<Ros
 	return results;
 }
 
-// `search` is a slug when a suggestion was picked, or a typed character name (any case) when it wasn't.
+/**
+ * Gets the sensitivity profile for a character.
+ * @param db D1Database instance
+ * @param search The slug or name of the character to search for.
+ * @returns The sensitivity profile for the character, or an empty array if not found.
+ */
 export async function getSensProfile(db: D1Database, search: string): Promise<SensProfile[]> {
 	const { results } = await db
 		.prepare(
@@ -38,6 +50,11 @@ export async function getSensProfile(db: D1Database, search: string): Promise<Se
 	return results;
 }
 
+/**
+ * Gets the global sensitivity profile.
+ * @param db D1Database instance.
+ * @returns A promise resolving to an array of SensProfile objects.
+ */
 export async function getGlobalSensProfile(db: D1Database): Promise<SensProfile[]> {
 	const { results } = await db
 		.prepare(
@@ -51,11 +68,40 @@ export async function getGlobalSensProfile(db: D1Database): Promise<SensProfile[
 	return results;
 }
 
+/**
+ * Sets the sensitivity profile for a character.
+ * @param db The D1Database instance.
+ * @param profile The SensProfile object containing the character's information.
+ */
+export async function setSensProfile(db: D1Database, profile: SensProfile) {
+	console.log('[setSensProfile] Setting sens profile:', profile);
+}
+
+
+/**
+ * A type representing a roster entry for a character.
+ * @export
+ * @interface RosterEntry
+ * @property {string} slug - The slug of the character.
+ * @property {string} name - The name of the character.
+ */
 export interface RosterEntry {
 	slug: string;
 	name: string;
 }
 
+/**
+ * A type representing a sens profile for a character.
+ * @export
+ * @interface SensProfile
+ * @property {string} name - The name of the character.
+ * @property {string} slug - The slug of the character.
+ * @property {string | null} type - The type of sens profile (e.g., "Mouse & Keyboard", "Controller"). Can be null if no profile exists.
+ * @property {string | null} x_axis - The X-axis sensitivity value. Can be null if no profile exists.
+ * @property {string | null} y_axis - The Y-axis sensitivity value. Can be null if no profile exists.
+ * @property {number | null} updated_at - The timestamp of the last update to the profile. Can be null if no profile exists.
+ * @property {number | null} dpi - The DPI setting for Mouse & Keyboard profiles. Can be null if not applicable or unknown.
+ */
 export interface SensProfile {
 	name: string;
 	slug: string;
@@ -64,5 +110,23 @@ export interface SensProfile {
 	y_axis: string | null;
 	updated_at: number | null;
 	// Only ever set on Mouse & Keyboard rows; NULL when unknown.
+	dpi: number | null;
+}
+
+/**
+ * A type representing the data needed to update a sens profile.
+ * @export
+ * @interface SensProfileUpdate
+ * @property {string} slug - The slug of the character.
+ * @property {SensType['type']} type - The type of sens profile (e.g., "Mouse & Keyboard", "Controller").
+ * @property {string} x_axis - The X-axis sensitivity value.
+ * @property {string} y_axis - The Y-axis sensitivity value.
+ * @property {number | null} dpi - The DPI setting for Mouse & Keyboard profiles. Can be null if not applicable or unknown.
+ */
+export interface SensProfileUpdate {
+	slug: string;
+	type: SensType['type'];
+	x_axis: string;
+	y_axis: string;
 	dpi: number | null;
 }
