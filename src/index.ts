@@ -93,16 +93,24 @@ export default {
 		if (interaction.type === InteractionType.ModalSubmit) {
 			console.log(`[${interaction.data.custom_id}] Modal submit interaction received`);
 			console.log(`[modalSubmit]`, interaction.data.components);
-			const commandName = interaction.data.custom_id.split(':')[0];
-			const command = commandMap.get(commandName);
-			if (!command || !command.modalHandler) {
-				console.error(`[${commandName}] Unknown command or modal handler not implemented`);
+			try {
+				const commandName = interaction.data.custom_id.split(':')[0];
+				const command = commandMap.get(commandName);
+				if (!command || !command.modalHandler) {
+					console.error(`[${commandName}] Unknown command or modal handler not implemented`);
+					return Response.json({
+						type: InteractionResponseType.ChannelMessageWithSource,
+						data: { content: 'Unknown command or modal handler not implemented', flags: MessageFlags.Ephemeral },
+					});
+				}
+				return Response.json(await command.modalHandler(interaction, env, ctx));
+			} catch (error) {
+				console.error(`[${interaction.data.custom_id}] Error handling modal submit:`, error);
 				return Response.json({
 					type: InteractionResponseType.ChannelMessageWithSource,
-					data: { content: 'Unknown command or modal handler not implemented', flags: MessageFlags.Ephemeral },
+					data: { content: 'An error occurred while processing the modal. Please try again later.', flags: MessageFlags.Ephemeral },
 				});
 			}
-			return Response.json(await command.modalHandler(interaction, env, ctx));
 		}
 		return new Response('Unhandled interaction type', { status: 400 });
 	},
