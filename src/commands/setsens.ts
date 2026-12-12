@@ -132,9 +132,9 @@ export const setsens: Command = {
 
 		
 
-		const x_axis = getStringById(i.data.components, `${slug}:x_axis`);
-		const y_axis = getStringById(i.data.components, `${slug}:y_axis`);
-		const dpiString = getStringById(i.data.components, `${slug}:dpi`);
+		const x_axis = getStringById(i.data.components, `x_axis`);
+		const y_axis = getStringById(i.data.components, `y_axis`);
+		const dpiString = getStringById(i.data.components, `dpi`);
 		const dpi = dpiString ? parseInt(dpiString) : null;
 
 		if(!x_axis || !y_axis || (sensType.type === 'Mouse & Keyboard' && !dpi)) {
@@ -204,7 +204,7 @@ const buildSensModal = (
 		label: `X-Axis`,
 		component: {
 			type: ComponentType.TextInput,
-			custom_id: `${slug}:x_axis`,
+			custom_id: `x_axis`,
 			style: 1, // Short
 			placeholder: 'Enter X-Axis value',
 			value: profile?.x_axis ?? '',
@@ -217,7 +217,7 @@ const buildSensModal = (
 		label: `Y-Axis`,
 		component: {
 			type: ComponentType.TextInput,
-			custom_id: `${slug}:y_axis`,
+			custom_id: `y_axis`,
 			style: 1, // Short
 			placeholder: 'Enter Y-Axis value',
 			value: profile?.y_axis ?? '',
@@ -232,7 +232,7 @@ const buildSensModal = (
 			label: `DPI`,
 			component: {
 				type: ComponentType.TextInput,
-				custom_id: `${slug}:dpi`,
+				custom_id: `dpi`,
 				style: 1, // Short
 				placeholder: 'Enter DPI value',
 				value: profile?.dpi?.toString() ?? '',
