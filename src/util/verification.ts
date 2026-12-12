@@ -2,10 +2,11 @@ import {
 	APIChatInputApplicationCommandInteraction,
 	APIApplicationCommandAutocompleteInteraction,
 	APIMessageComponentInteraction,
+	APIModalSubmitInteraction,
 } from 'discord-api-types/v10';
 
 export function isAllowed(
-	interaction: APIChatInputApplicationCommandInteraction | APIApplicationCommandAutocompleteInteraction | APIMessageComponentInteraction,
+	interaction: APIChatInputApplicationCommandInteraction | APIApplicationCommandAutocompleteInteraction | APIMessageComponentInteraction | APIModalSubmitInteraction,
 	env: Env,
 ): boolean {
 	const user = interaction.member?.user ?? interaction.user;

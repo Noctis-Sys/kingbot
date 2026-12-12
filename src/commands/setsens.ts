@@ -9,11 +9,12 @@ import {
 	type APIMessageComponentInteraction,
 	APIModalInteractionResponseCallbackComponent,
 	APIModalInteractionResponseCallbackData,
+	APIModalSubmitInteraction,
 } from 'discord-api-types/v10';
 import type { Command } from './types';
 import { errorReply } from '../util/errorHandling';
-import { getStringOption, getAutocompleteOption } from '../util/options';
-import { getRosterData, getSensProfile, getGlobalSensProfile, SensProfile } from '../db/query';
+import { getStringOption, getAutocompleteOption, getStringById } from '../util/options';
+import { getRosterData, getSensProfile, getGlobalSensProfile, SensProfile, setSensProfile } from '../db/query';
 import { ALL_CHARACTERS, isAllCharacters, suggestsAllCharacters } from '../util/allCharacters';
 import { isAllowed } from '../util/verification';
 import { buildSensContainer, SensType, sensTypeFromCode } from '../util/formatting';
@@ -77,12 +78,9 @@ export const setsens: Command = {
 	},
 	componentHandler: async (interaction, env, ctx) => {
 		// TODO: Implement component handler
-
-		console.log('[setsens] Component handler WIP');
-
 		// Send a modal to edit the sens profile
 		const i = interaction as APIMessageComponentInteraction;
-		console.log(i);
+
 		if (!isAllowed(i, env)) {
 			return errorReply('You are not allowed to use this command.');
 		}
@@ -107,15 +105,48 @@ export const setsens: Command = {
 		if (charProfile.length === 0) {
 			return errorReply(`No sens profile found for character: **${slug}**`);
 		}
-		console.log(`[setsens] Fetched sens profile for ${slug}:`, charProfile);
+		console.log(`[setsens:ComponentHandler] Fetched sens profile for ${slug}:`, charProfile);
 		const sensProfile = charProfile.find((p) => p.type === sensType.type);
-
-		console.log(`[setsens] Fetched sens profile for ${slug} and type ${sensType.type}:`, sensProfile);
 
 		const modal = buildSensModal(slug, sensType, sensProfile, charProfile[0].name);
 		return {
 			type: InteractionResponseType.Modal,
 			data: modal,
+		};
+	},
+	modalHandler: async (interaction, env, ctx) => {
+		// TODO: Implement modal handler
+		
+		// Verify
+		if(!isAllowed(interaction, env)) {
+			return errorReply('You are not allowed to use this command.');
+		};
+
+		// Build a sensprofile from the modal submission
+		const i = interaction as APIModalSubmitInteraction;
+		const [slug, code] = i.data.custom_id.split(':').slice(1);
+		const sensType = sensTypeFromCode(code);
+		if(!sensType) {
+			return errorReply(`Invalid sens type code: ${code}`);
+		};
+
+		
+
+		const x_axis = getStringById(i.data.components, `${slug}:x_axis`);
+		const y_axis = getStringById(i.data.components, `${slug}:y_axis`);
+		const dpiString = getStringById(i.data.components, `${slug}:dpi`);
+		const dpi = dpiString ? parseInt(dpiString) : null;
+
+		if(!x_axis || !y_axis || (sensType.type === 'Mouse & Keyboard' && !dpi)) {
+			return errorReply('X-Axis and Y-Axis values are required.');
+		}
+
+		return {
+			type: InteractionResponseType.ChannelMessageWithSource,
+			data: {
+				content: '[Set Sens] modal handler is not yet implemented.',
+				flags: MessageFlags.Ephemeral,
+			},
 		};
 	},
 	autocomplete: async (interaction, env) => {
@@ -154,11 +185,10 @@ const buildSensModal = (
 	profile: SensProfile | undefined,
 	charProfile: string,
 ): APIModalInteractionResponseCallbackData => {
-	console.log(`[setsens] Building modal for ${slug} (${sensType.type}) with profile:`, profile);
 
 	// Build the core modal structure
 	const modalTitle = `Set Sens Profile for ${charProfile}`;
-	const customId = `setsens_modal:${slug}:${sensType.code}`;
+	const customId = `setsens:${slug}:${sensType.code}`;
 	const components: APIModalInteractionResponseCallbackComponent[] = [];
 
 	// Set a sub title to indicate type
@@ -171,10 +201,10 @@ const buildSensModal = (
 	// Gather input per field, pre-filling with existing values if available
 	const xAxisInput: APIModalInteractionResponseCallbackComponent = {
 		type: ComponentType.Label,
-		label: 'X-Axis',
+		label: `X-Axis`,
 		component: {
 			type: ComponentType.TextInput,
-			custom_id: 'x_axis',
+			custom_id: `${slug}:x_axis`,
 			style: 1, // Short
 			placeholder: 'Enter X-Axis value',
 			value: profile?.x_axis ?? '',
@@ -184,10 +214,10 @@ const buildSensModal = (
 
 	const yAxisInput: APIModalInteractionResponseCallbackComponent = {
 		type: ComponentType.Label,
-		label: 'Y-Axis',
+		label: `Y-Axis`,
 		component: {
 			type: ComponentType.TextInput,
-			custom_id: 'y_axis',
+			custom_id: `${slug}:y_axis`,
 			style: 1, // Short
 			placeholder: 'Enter Y-Axis value',
 			value: profile?.y_axis ?? '',
@@ -199,10 +229,10 @@ const buildSensModal = (
 	if (sensType.type === 'Mouse & Keyboard') {
 		const dpiInput: APIModalInteractionResponseCallbackComponent = {
 			type: ComponentType.Label,
-			label: 'DPI',
+			label: `DPI`,
 			component: {
 				type: ComponentType.TextInput,
-				custom_id: 'dpi',
+				custom_id: `${slug}:dpi`,
 				style: 1, // Short
 				placeholder: 'Enter DPI value',
 				value: profile?.dpi?.toString() ?? '',
@@ -216,3 +246,4 @@ const buildSensModal = (
 		components,
 	};
 };
+
