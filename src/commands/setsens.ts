@@ -27,6 +27,11 @@ import { ALL_CHARACTERS, isAllCharacters, suggestsAllCharacters } from '../util/
 import { isAllowed } from '../util/verification';
 import { buildSensContainer, DEFAULT_DPI, SensType, sensTypeFromCode } from '../util/formatting';
 
+/**
+ * Sets the sens profile for a character or global profile. The handler, component handler and modal handler are gated by `isAllowed`; autocomplete is not.
+ * @export
+ * @type {Command}
+ */
 export const setsens: Command = {
 	developerOnly: false,
 	definition: {
@@ -221,14 +226,24 @@ export const setsens: Command = {
 	},
 };
 
+/**
+ * Builds a modal for setting a sens profile.
+ * @param {string} slug The character's slug.
+ * @param {SensType} sensType The type of sens profile.
+ * @param {SensProfile | undefined} profile The existing sens profile, if it exists.
+ * @param {string} charDisplayName The display name of the character.
+ * @returns {APIModalInteractionResponseCallbackData} The modal data.
+ */
 const buildSensModal = (
 	slug: string,
 	sensType: SensType,
 	profile: SensProfile | undefined,
-	charProfile: string,
+	charDisplayName: string,
 ): APIModalInteractionResponseCallbackData => {
 	// Build the core modal structure
-	const modalTitle = `Set Sens Profile for ${charProfile}`;
+	const modalTitle = `Set Sens Profile for ${charDisplayName}`;
+	// custom_id format: `setsens:<slug>:<code>`. `setsens` is the command name, which index.ts routes on (the part before the first ':');
+	// <slug> is the hero's slug or ALL_CHARACTERS.value; <code> is the SensType code (`mkb` or `controller`).
 	const customId = `setsens:${slug}:${sensType.code}`;
 	const components: APIModalInteractionResponseCallbackComponent[] = [];
 

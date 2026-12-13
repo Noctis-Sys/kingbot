@@ -7,16 +7,45 @@ import {
 	type APISectionComponent,
 } from 'discord-api-types/v10';
 import type { SensProfile } from '../db/query';
+
+/**
+ * The available sensitivity types.
+ * @type {readonly SensType[]}
+ */
 const SENS_TYPES = [
 	{ type: 'Mouse & Keyboard', code: 'mkb', icon: '🖱️' },
 	{ type: 'Controller', code: 'controller', icon: '🎮' },
 ] as const;
+
+/**
+ * A type representing one of the available sensitivity types.
+ * @export
+ * @typedef {(typeof SENS_TYPES)[number]} SensType
+ */
 export type SensType = (typeof SENS_TYPES)[number];
-/** Shown as the /setsens DPI input's placeholder hint (never submitted); matches the value seeded by migration 0006. */
+/**
+ * Shown as the /setsens DPI input's placeholder hint (never submitted); matches the value seeded by migration 0006.
+ * @export
+ * @type {number}
+ */
 export const DEFAULT_DPI = 800;
-/** Builds the accessory button for one sens type's row; `profile` is undefined when that type has no row yet. */
+/**
+ * Builds the accessory button for one sens type's row; `profile` is undefined when that type has no row yet.
+ * @export
+ * @callback SensButtonBuilder
+ * @param {string} slug The character's slug.
+ * @param {SensType} sensType The type of sens profile.
+ * @param {SensProfile | undefined} profile The existing sens profile, if it exists.
+ * @returns {APIButtonComponent} The built button component.
+ */
 export type SensButtonBuilder = (slug: string, sensType: SensType, profile: SensProfile | undefined) => APIButtonComponent;
 
+/**
+ * Finds a SensType by its code.
+ * @export
+ * @param {string} code The code of the SensType to find.
+ * @returns {SensType | undefined} The SensType with the given code, or undefined if not found.
+ */
 export const sensTypeFromCode = (code: string): SensType | undefined => {
 	return SENS_TYPES.find((t) => t.code === code);
 };
@@ -24,6 +53,11 @@ export const sensTypeFromCode = (code: string): SensType | undefined => {
 /**
  * Renders a character's sens profiles. Pass `buttonFor` to attach a button to each row; omit it for a read-only view.
  * Pass `emptyFooter` to add a small hint below the rows when the character has no sens data at all.
+ * @export
+ * @param {SensProfile[]} sensProfiles The sens profiles to render; must all be for the same character and non-empty.
+ * @param {SensButtonBuilder} [buttonFor] A function to build a button for each sens type's row; if omitted, no buttons are added.
+ * @param {string} [emptyFooter] A small hint to display below the rows when the character has no sens data at all; if omitted, no footer is added.
+ * @returns {APIContainerComponent} The built container component.
  */
 export function buildSensContainer(
 	sensProfiles: SensProfile[],

@@ -3,23 +3,43 @@ import { verifyKey } from 'discord-interactions';
 import { commandMap } from './commands/index';
 import { errorReply } from './util/errorHandling';
 
+/**
+ * The type of a route handler function.
+ * @callback RouteHandler
+ * @param {Request} request The incoming request.
+ * @param {Env} env The environment variables.
+ * @param {ExecutionContext} ctx The execution context.
+ * @returns {Promise<Response> | Response} The response to send back to the client.
+ */
 type RouteHandler = (request: Request, env: Env, ctx: ExecutionContext) => Promise<Response> | Response;
 
+/**
+ * A record of route handlers for the application.
+ * Each key is a route path, and each value is a function that handles requests to that path.
+ * @type {Record<string, RouteHandler>}
+ */
 const routes: Record<string, RouteHandler> = {
 	'/health': () => new Response('OK', { status: 200 }),
 	'/legal/terms-of-service': () => fetch('https://kingbot-c36.pages.dev/terms-of-service'),
 	'/legal/privacy-policy': () => fetch('https://kingbot-c36.pages.dev/privacy-policy'),
 };
 
+/**
+ * The main entry point for the Cloudflare Worker.
+ * @export
+ * @type {ExportedHandler<Env>}
+ */
 export default {
 	async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
 		const url = new URL(request.url);
 
+		// Handle GET requests to predefined routes before verifying Discord signatures.
 		if (request.method === 'GET') {
 			const handler = routes[url.pathname];
 			if (handler) return handler(request, env, ctx);
 		}
 
+		// Verify the Ed25519 signature on every request not served by a GET route above.
 		const signature = request.headers.get('x-signature-ed25519');
 		const timestamp = request.headers.get('x-signature-timestamp');
 
@@ -36,10 +56,12 @@ export default {
 
 		const interaction = JSON.parse(body) as APIInteraction;
 
+		// Answer Discord's Ping (sent to validate the endpoint) before routing commands, components, and modals.
 		if (interaction.type === InteractionType.Ping) {
 			return Response.json({ type: InteractionResponseType.Pong });
 		}
 
+		// Route basic bot command interactions to their respective handlers
 		if (interaction.type === InteractionType.ApplicationCommand) {
 			try {
 				const command = commandMap.get(interaction.data.name);
@@ -57,6 +79,7 @@ export default {
 			}
 		}
 
+		// Route autocomplete interactions to their respective handlers
 		if (interaction.type === InteractionType.ApplicationCommandAutocomplete) {
 			try {
 				const command = commandMap.get(interaction.data.name);
@@ -77,6 +100,7 @@ export default {
 			}
 		}
 
+		// Route component interactions to their respective handlers keyed on the custom_id prefix (the command name).
 		if (interaction.type === InteractionType.MessageComponent) {
 			const commandName = interaction.data.custom_id.split(':')[0];
 			try {
@@ -98,6 +122,7 @@ export default {
 			}
 		}
 
+		// Route modal submit interactions to their respective handlers keyed on the custom_id prefix (the command name).
 		if (interaction.type === InteractionType.ModalSubmit) {
 			const commandName = interaction.data.custom_id.split(':')[0];
 			try {
@@ -118,6 +143,7 @@ export default {
 				});
 			}
 		}
+		// If the interaction type is not recognized, return a 400 Bad Request response.
 		return new Response('Unhandled interaction type', { status: 400 });
 	},
 } satisfies ExportedHandler<Env>;

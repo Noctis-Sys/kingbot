@@ -4,9 +4,10 @@ import { SensType } from '../util/formatting';
 
 /**
  * Gets the roster data for a given search term.
- * @param db D1Database instance
- * @param search The search term to use.
- * @returns A promise resolving to an array of RosterEntry objects.
+ * @export
+ * @param {D1Database} db D1Database instance
+ * @param {string} search The search term to use.
+ * @returns {Promise<RosterEntry[]>} A promise resolving to an array of RosterEntry objects.
  */
 export async function getRosterData(db: D1Database, search: string): Promise<RosterEntry[]> {
 	const { results } = await db
@@ -32,9 +33,11 @@ export async function getRosterData(db: D1Database, search: string): Promise<Ros
 
 /**
  * Gets the sensitivity profile for a character.
- * @param db D1Database instance
- * @param search The slug or name of the character to search for.
- * @returns The sensitivity profile for the character, or an empty array if not found.
+ * @export
+ * @param {D1Database} db D1Database instance
+ * @param {string} search The slug or name of the character to search for.
+ * @returns {Promise<SensProfile[]>} One row per sens type the character has. A character with no sens rows returns a single
+ * row with `type` `null`; an empty array means no character matched.
  */
 export async function getSensProfile(db: D1Database, search: string): Promise<SensProfile[]> {
 	const { results } = await db
@@ -52,8 +55,9 @@ export async function getSensProfile(db: D1Database, search: string): Promise<Se
 
 /**
  * Gets the global sensitivity profile.
- * @param db D1Database instance.
- * @returns A promise resolving to an array of SensProfile objects.
+ * @export
+ * @param {D1Database} db D1Database instance.
+ * @returns {Promise<SensProfile[]>} A promise resolving to an array of SensProfile objects.
  */
 export async function getGlobalSensProfile(db: D1Database): Promise<SensProfile[]> {
 	const { results } = await db
@@ -70,9 +74,11 @@ export async function getGlobalSensProfile(db: D1Database): Promise<SensProfile[
 
 /**
  * Sets the sensitivity profile for a character.
- * @param db The D1Database instance.
- * @param slug The slug of the character.
- * @param profile The SensProfileUpdate object containing the character's information.
+ * @export
+ * @param {D1Database} db The D1Database instance.
+ * @param {string} slug The slug of the character.
+ * @param {SensProfileUpdate} profile The SensProfileUpdate object containing the character's information.
+ * @returns {Promise<void>} Resolves once the row is inserted or updated; rejects if the D1 write fails.
  */
 export async function setSensProfile(db: D1Database, slug: string, profile: SensProfileUpdate) {
 	await db
@@ -93,8 +99,10 @@ export async function setSensProfile(db: D1Database, slug: string, profile: Sens
 
 /**
  * Sets the global sensitivity profile.
- * @param db D1Database instance.
- * @param profile The SensProfileUpdate object containing the global profile's information.
+ * @export
+ * @param {D1Database} db D1Database instance.
+ * @param {SensProfileUpdate} profile The SensProfileUpdate object containing the global profile's information.
+ * @returns {Promise<void>} Resolves once the row is inserted or updated; rejects if the D1 write fails.
  */
 export async function setGlobalSensProfile(db: D1Database, profile: SensProfileUpdate) {
 	await db

@@ -12,6 +12,12 @@ import { getRosterData, getSensProfile, getGlobalSensProfile } from '../db/query
 import { ALL_CHARACTERS, isAllCharacters, suggestsAllCharacters } from '../util/allCharacters';
 import { buildSensContainer } from '../util/formatting';
 
+/**
+ * Fetches the sens profile for a character, or the global sens profile when no character is given or the
+ * argument is "All Characters". The character option autocompletes from the hero roster.
+ * @export
+ * @type {Command}
+ */
 export const sens: Command = {
 	developerOnly: false,
 	definition: {

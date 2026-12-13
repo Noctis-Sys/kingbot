@@ -9,6 +9,8 @@ const MEDALS = ['🥇', '🥈', '🥉'];
 
 /**
  * Shows the top chargers and the global charge total. Reads only — viewing the leaderboard doesn't count as a charge.
+ * @export
+ * @type {Command}
  */
 export const chargeLeaderboard: Command = {
 	definition: {

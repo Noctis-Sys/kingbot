@@ -10,6 +10,8 @@ import { randInt } from '../util/math';
 
 /**
  * A command that allows users to check their aura number or the aura number of another user. The aura number is randomly generated between 1 and 1000.
+ * @export
+ * @type {Command}
  */
 export const aura: Command = {
 	definition: {

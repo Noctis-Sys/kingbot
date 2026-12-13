@@ -12,10 +12,18 @@ import { recordCharge } from '../db/charges';
 
 // Must be a direct link to the .gif file — embeds don't render a GIF from a page URL.
 const CHARGE_GIF_URL = 'https://static2.klipy.com/ii/35ccce3d852f7995dd2da910f2abd795/d4/e3/3tK93Eif.gif';
+
+/**
+ * The color of the ember for /charge command embeds, in decimal (0xc0392b).
+ * @export
+ * @type {number}
+ */
 export const CHARGE_COLOR = 0xc0392b;
 
 /**
  * The user's avatar URL, animated if they have one, or Discord's default avatar when they have none.
+ * @param {APIUser} user
+ * @returns {string}
  */
 function avatarUrl(user: APIUser): string {
 	if (user.avatar) {
@@ -28,7 +36,9 @@ function avatarUrl(user: APIUser): string {
 }
 
 /**
- * Replies with an embed showing the invoker charging into battle.
+ * Replies with a charge embed, and records the charge in the database
+ * @export
+ * @type {Command}
  */
 export const charge: Command = {
 	definition: {

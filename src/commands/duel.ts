@@ -11,6 +11,8 @@ import { randInt } from '../util/math';
 
 /**
  * A command that allows users to duel each other in a simulated shootout. The command randomly determines the winner based on a 50/50 chance.
+ * @export
+ * @type {Command}
  */
 export const duel: Command = {
 	definition: {

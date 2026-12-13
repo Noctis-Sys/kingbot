@@ -2,8 +2,9 @@ import { MessageFlags, type APIInteractionResponse, InteractionResponseType } fr
 
 /**
  * Creates an ephemeral reply for an Interaction
- * @param content Message content for Interaction reply
- * @returns The Interaction response object
+ * @export
+ * @param {string} content Message content for Interaction reply
+ * @returns {APIInteractionResponse} The Interaction response object
  */
 export const errorReply = (content: string): APIInteractionResponse => ({
 	type: InteractionResponseType.ChannelMessageWithSource,
