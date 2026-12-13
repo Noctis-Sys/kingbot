@@ -14,7 +14,15 @@ import {
 import type { Command } from './types';
 import { errorReply } from '../util/errorHandling';
 import { getStringOption, getAutocompleteOption, getStringById } from '../util/options';
-import { getRosterData, getSensProfile, getGlobalSensProfile, SensProfile, setSensProfile, SensProfileUpdate, setGlobalSensProfile } from '../db/query';
+import {
+	getRosterData,
+	getSensProfile,
+	getGlobalSensProfile,
+	SensProfile,
+	setSensProfile,
+	SensProfileUpdate,
+	setGlobalSensProfile,
+} from '../db/query';
 import { ALL_CHARACTERS, isAllCharacters, suggestsAllCharacters } from '../util/allCharacters';
 import { isAllowed } from '../util/verification';
 import { buildSensContainer, DEFAULT_DPI, SensType, sensTypeFromCode } from '../util/formatting';
@@ -116,34 +124,31 @@ export const setsens: Command = {
 	},
 	modalHandler: async (interaction, env, ctx) => {
 		// TODO: Implement modal handler
-		
+
 		// Verify
-		if(!isAllowed(interaction, env)) {
+		if (!isAllowed(interaction, env)) {
 			return errorReply('You are not allowed to use this command.');
-		};
+		}
 
 		const i = interaction as APIModalSubmitInteraction;
 		const [slug, code] = i.data.custom_id.split(':').slice(1);
 		const sensType = sensTypeFromCode(code);
-		if(!sensType) {
+		if (!sensType) {
 			return errorReply(`Invalid sens type code: ${code}`);
-		};
-
-		
-		
+		}
 
 		const x_axis = getStringById(i.data.components, `x_axis`);
 		const y_axis = getStringById(i.data.components, `y_axis`);
 		const dpiString = getStringById(i.data.components, `dpi`);
 
-		if(!x_axis || !y_axis) {
+		if (!x_axis || !y_axis) {
 			return errorReply('X-Axis and Y-Axis values are required.');
-		} 
+		}
 
 		let dpi: number | null = null;
-		if(sensType.type === 'Mouse & Keyboard') {
+		if (sensType.type === 'Mouse & Keyboard') {
 			dpi = Number(dpiString);
-			if(!dpiString || !Number.isInteger(dpi) || dpi <= 0) {
+			if (!dpiString || !Number.isInteger(dpi) || dpi <= 0) {
 				return errorReply('DPI must be a positive integer.');
 			}
 		}
@@ -153,29 +158,48 @@ export const setsens: Command = {
 			type: sensType.type,
 			x_axis,
 			y_axis,
-			dpi
-		}
+			dpi,
+		};
 
-		try{
-			if(isAllCharacters(slug)) {
+		try {
+			if (isAllCharacters(slug)) {
 				// Handle global sens profile update
 				await setGlobalSensProfile(env.DB, profileUpdate);
 			} else {
 				// Handle character-specific sens profile update
 				await setSensProfile(env.DB, slug, profileUpdate);
 			}
-		} catch(error) {
+		} catch (error) {
 			console.error('[setsens:modalHandler] Failed to update sens profile:', error);
 			return errorReply('Failed to update sens profile. Please try again later.');
 		}
 
-		return {
-			type: InteractionResponseType.ChannelMessageWithSource,
-			data: {
-				content: '[Set Sens] modal handler is not yet implemented.',
-				flags: MessageFlags.Ephemeral,
-			},
-		};
+		try {
+			const profiles = isAllCharacters(slug) ? await getGlobalSensProfile(env.DB) : await getSensProfile(env.DB, slug);
+			const buildSetSensComponents = (profiles: SensProfile[], label: string) => [
+				buildSensContainer(
+					profiles,
+					`No sens profiles found for character: **${label}**, click a button to edit the sens profile.`,
+					(slug, sensType, profile) => ({
+						type: ComponentType.Button,
+						style: ButtonStyle.Secondary,
+						label: profile ? 'Edit' : 'Set',
+						custom_id: `setsens:${slug}:${sensType.code}`,
+					}),
+				),
+			];
+			return {
+				type: InteractionResponseType.UpdateMessage,
+				data: {
+					components: buildSetSensComponents(profiles, profiles[0]?.name ?? slug),
+					flags: MessageFlags.IsComponentsV2,
+					allowed_mentions: { parse: [], users: [] },
+				},
+			};
+		} catch (error) {
+			console.error('[setsens:modalHandler] Failed to fetch updated sens profiles:', error);
+			return errorReply('Sens profile saved, but the panel could not be refreshed. Run /setsens again to see it.');
+		}
 	},
 	autocomplete: async (interaction, env) => {
 		let roster;
@@ -213,7 +237,6 @@ const buildSensModal = (
 	profile: SensProfile | undefined,
 	charProfile: string,
 ): APIModalInteractionResponseCallbackData => {
-
 	// Build the core modal structure
 	const modalTitle = `Set Sens Profile for ${charProfile}`;
 	const customId = `setsens:${slug}:${sensType.code}`;
@@ -274,4 +297,3 @@ const buildSensModal = (
 		components,
 	};
 };
-
