@@ -75,8 +75,9 @@ export async function getGlobalSensProfile(db: D1Database): Promise<SensProfile[
  * @param profile The SensProfileUpdate object containing the character's information.
  */
 export async function setSensProfile(db: D1Database, slug: string, profile: SensProfileUpdate) {
-	await db.prepare(
-		`
+	await db
+		.prepare(
+			`
 		INSERT INTO sens_data (slug, type, x_axis, y_axis, dpi, updated_at)
 		VALUES (?1, ?2, ?3, ?4, ?5, unixepoch())
 		ON CONFLICT (slug, type) DO UPDATE SET
@@ -84,10 +85,10 @@ export async function setSensProfile(db: D1Database, slug: string, profile: Sens
 			y_axis = excluded.y_axis,
 			dpi = excluded.dpi,
 			updated_at = unixepoch()
-		`
-	)
-	.bind(slug, profile.type, profile.x_axis, profile.y_axis, profile.dpi)
-	.run();
+		`,
+		)
+		.bind(slug, profile.type, profile.x_axis, profile.y_axis, profile.dpi)
+		.run();
 }
 
 /**
@@ -96,8 +97,9 @@ export async function setSensProfile(db: D1Database, slug: string, profile: Sens
  * @param profile The SensProfileUpdate object containing the global profile's information.
  */
 export async function setGlobalSensProfile(db: D1Database, profile: SensProfileUpdate) {
-	await db.prepare(
-		`
+	await db
+		.prepare(
+			`
 		INSERT INTO global_sens_data (type, x_axis, y_axis, dpi, updated_at)
 		VALUES (?1, ?2, ?3, ?4, unixepoch())
 		ON CONFLICT (type) DO UPDATE SET
@@ -106,11 +108,10 @@ export async function setGlobalSensProfile(db: D1Database, profile: SensProfileU
 			dpi = excluded.dpi,
 			updated_at = unixepoch()
 		`,
-	)
+		)
 		.bind(profile.type, profile.x_axis, profile.y_axis, profile.dpi)
 		.run();
 }
-
 
 /**
  * A type representing a roster entry for a character.

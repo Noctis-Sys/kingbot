@@ -6,7 +6,11 @@ import {
 } from 'discord-api-types/v10';
 
 export function isAllowed(
-	interaction: APIChatInputApplicationCommandInteraction | APIApplicationCommandAutocompleteInteraction | APIMessageComponentInteraction | APIModalSubmitInteraction,
+	interaction:
+		| APIChatInputApplicationCommandInteraction
+		| APIApplicationCommandAutocompleteInteraction
+		| APIMessageComponentInteraction
+		| APIModalSubmitInteraction,
 	env: Env,
 ): boolean {
 	const user = interaction.member?.user ?? interaction.user;
