@@ -39,7 +39,7 @@ export const sens: Command = {
 				sensProfiles = await getSensProfile(env.DB, query);
 			}
 		} catch (error) {
-			console.error('[sens] Failed to load sens profiles:', error);
+			console.error('[sens:handler] Failed to load sens profiles:', error);
 			return errorReply('Failed to load sens profiles. Please try again later.');
 		}
 
@@ -69,7 +69,7 @@ export const sens: Command = {
 		try {
 			roster = await getRosterData(env.DB, query);
 		} catch (error) {
-			console.error('[sens] Failed to load roster data:', error);
+			console.error('[sens:autocomplete] Failed to load roster data:', error);
 			return {
 				type: InteractionResponseType.ApplicationCommandAutocompleteResult,
 				data: {

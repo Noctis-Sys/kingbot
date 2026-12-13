@@ -57,7 +57,7 @@ export const setsens: Command = {
 				sensProfiles = await getSensProfile(env.DB, query);
 			}
 		} catch (error) {
-			console.error('[setsens] Failed to fetch sens profiles:', error);
+			console.error('[setsens:handler] Failed to fetch sens profiles:', error);
 			return errorReply('Failed to fetch sens profiles. Please try again later.');
 		}
 		if (sensProfiles.length === 0) {
@@ -101,13 +101,12 @@ export const setsens: Command = {
 				charProfile = await getSensProfile(env.DB, slug);
 			}
 		} catch (error) {
-			console.error('[setsens] Failed to fetch sens profile:', error);
+			console.error('[setsens:componentHandler] Failed to fetch sens profile:', error);
 			return errorReply('Failed to fetch sens profile. Please try again later.');
 		}
 		if (charProfile.length === 0) {
 			return errorReply(`No sens profile found for character: **${slug}**`);
 		}
-		console.log(`[setsens:ComponentHandler] Fetched sens profile for ${slug}:`, charProfile);
 		const sensProfile = charProfile.find((p) => p.type === sensType.type);
 
 		const modal = buildSensModal(slug, sensType, sensProfile, charProfile[0].name);
@@ -199,7 +198,7 @@ export const setsens: Command = {
 		try {
 			roster = await getRosterData(env.DB, query);
 		} catch (error) {
-			console.error('[setsens] Failed to load roster data:', error);
+			console.error('[setsens:autocomplete] Failed to load roster data:', error);
 			return {
 				type: InteractionResponseType.ApplicationCommandAutocompleteResult,
 				data: {

@@ -44,7 +44,7 @@ export default {
 			try {
 				const command = commandMap.get(interaction.data.name);
 				if (!command) {
-					console.log(`[${interaction.data.name}] Unknown command`);
+					console.error(`[index:command:${interaction.data.name}] Unknown command`);
 					return Response.json({
 						type: InteractionResponseType.ChannelMessageWithSource,
 						data: { content: 'Unknown command', flags: MessageFlags.Ephemeral },
@@ -52,7 +52,7 @@ export default {
 				}
 				return Response.json(await command.handler(interaction, env, ctx));
 			} catch (error) {
-				console.error(`[${interaction.data.name}] Error handling command:`, error);
+				console.error(`[index:command:${interaction.data.name}] Error handling command:`, error);
 				return Response.json(errorReply('An error occurred while processing the command. Please try again later.'));
 			}
 		}
@@ -61,7 +61,7 @@ export default {
 			try {
 				const command = commandMap.get(interaction.data.name);
 				if (!command || !command.autocomplete) {
-					console.log(`[${interaction.data.name}] Unknown command or autocomplete not implemented`);
+					console.error(`[index:autocomplete:${interaction.data.name}] Unknown command or autocomplete not implemented`);
 					return Response.json({
 						type: InteractionResponseType.ApplicationCommandAutocompleteResult,
 						data: { choices: [] },
@@ -69,7 +69,7 @@ export default {
 				}
 				return Response.json(await command.autocomplete(interaction, env, ctx));
 			} catch (error) {
-				console.error(`[${interaction.data.name}] Error handling autocomplete:`, error);
+				console.error(`[index:autocomplete:${interaction.data.name}] Error handling autocomplete:`, error);
 				return Response.json({
 					type: InteractionResponseType.ApplicationCommandAutocompleteResult,
 					data: { choices: [] },
@@ -78,11 +78,11 @@ export default {
 		}
 
 		if (interaction.type === InteractionType.MessageComponent) {
+			const commandName = interaction.data.custom_id.split(':')[0];
 			try {
-				const commandName = interaction.data.custom_id.split(':')[0];
 				const command = commandMap.get(commandName);
 				if (!command || !command.componentHandler) {
-					console.error(`[${commandName}] Unknown command or component handler not implemented`);
+					console.error(`[index:component:${commandName}] Unknown command or component handler not implemented`);
 					return Response.json({
 						type: InteractionResponseType.ChannelMessageWithSource,
 						data: { content: 'Unknown command or component handler not implemented', flags: MessageFlags.Ephemeral },
@@ -90,7 +90,7 @@ export default {
 				}
 				return Response.json(await command.componentHandler(interaction, env, ctx));
 			} catch (error) {
-				console.error(`[${interaction.data.custom_id}] Error handling component:`, error);
+				console.error(`[index:component:${commandName}] Error handling component ${interaction.data.custom_id}:`, error);
 				return Response.json({
 					type: InteractionResponseType.ChannelMessageWithSource,
 					data: { content: 'An error occurred while processing the component. Please try again later.', flags: MessageFlags.Ephemeral },
@@ -99,13 +99,11 @@ export default {
 		}
 
 		if (interaction.type === InteractionType.ModalSubmit) {
-			console.log(`[${interaction.data.custom_id}] Modal submit interaction received`);
-			console.log(`[modalSubmit]`, interaction.data.components);
+			const commandName = interaction.data.custom_id.split(':')[0];
 			try {
-				const commandName = interaction.data.custom_id.split(':')[0];
 				const command = commandMap.get(commandName);
 				if (!command || !command.modalHandler) {
-					console.error(`[${commandName}] Unknown command or modal handler not implemented`);
+					console.error(`[index:modal:${commandName}] Unknown command or modal handler not implemented`);
 					return Response.json({
 						type: InteractionResponseType.ChannelMessageWithSource,
 						data: { content: 'Unknown command or modal handler not implemented', flags: MessageFlags.Ephemeral },
@@ -113,7 +111,7 @@ export default {
 				}
 				return Response.json(await command.modalHandler(interaction, env, ctx));
 			} catch (error) {
-				console.error(`[${interaction.data.custom_id}] Error handling modal submit:`, error);
+				console.error(`[index:modal:${commandName}] Error handling modal submit ${interaction.data.custom_id}:`, error);
 				return Response.json({
 					type: InteractionResponseType.ChannelMessageWithSource,
 					data: { content: 'An error occurred while processing the modal. Please try again later.', flags: MessageFlags.Ephemeral },

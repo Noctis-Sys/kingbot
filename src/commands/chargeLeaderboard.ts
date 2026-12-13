@@ -20,7 +20,7 @@ export const chargeLeaderboard: Command = {
 		try {
 			board = await getChargeLeaderboard(env.DB, LEADERBOARD_SIZE);
 		} catch (error) {
-			console.error('[chargeleaderboard] Failed to load leaderboard:', error);
+			console.error('[chargeleaderboard:handler] Failed to load leaderboard:', error);
 			return errorReply('The leaderboard is unavailable right now. Please try again later.');
 		}
 

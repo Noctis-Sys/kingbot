@@ -46,7 +46,7 @@ export const charge: Command = {
 		try {
 			total = await recordCharge(env.DB, invoker.id);
 		} catch (error) {
-			console.error('[charge] Failed to record charge:', error);
+			console.error('[charge:handler] Failed to record charge:', error);
 		}
 
 		const name = interaction.member?.nick ?? invoker.global_name ?? invoker.username;
