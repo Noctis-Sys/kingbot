@@ -68,16 +68,12 @@ export const setsens: Command = {
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
 				components: [
-					buildSensContainer(
-						sensProfiles,
-						`No sens profiles found for character: **${query ?? ALL_CHARACTERS.name}**, click a button to edit the sens profile.`,
-						(slug, sensType, profile) => ({
-							type: ComponentType.Button,
-							style: ButtonStyle.Secondary,
-							label: profile ? 'Edit' : 'Set',
-							custom_id: `setsens:${slug}:${sensType.code}`,
-						}),
-					),
+					buildSensContainer(sensProfiles, (slug, sensType, profile) => ({
+						type: ComponentType.Button,
+						style: ButtonStyle.Secondary,
+						label: profile ? 'Edit' : 'Set',
+						custom_id: `setsens:${slug}:${sensType.code}`,
+					})),
 				],
 				flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
 				allowed_mentions: { parse: [], users: [] },
@@ -176,22 +172,18 @@ export const setsens: Command = {
 
 		try {
 			const profiles = isAllCharacters(slug) ? await getGlobalSensProfile(env.DB) : await getSensProfile(env.DB, slug);
-			const buildSetSensComponents = (profiles: SensProfile[], label: string) => [
-				buildSensContainer(
-					profiles,
-					`No sens profiles found for character: **${label}**, click a button to edit the sens profile.`,
-					(slug, sensType, profile) => ({
-						type: ComponentType.Button,
-						style: ButtonStyle.Secondary,
-						label: profile ? 'Edit' : 'Set',
-						custom_id: `setsens:${slug}:${sensType.code}`,
-					}),
-				),
+			const buildSetSensComponents = (profiles: SensProfile[]) => [
+				buildSensContainer(profiles, (slug, sensType, profile) => ({
+					type: ComponentType.Button,
+					style: ButtonStyle.Secondary,
+					label: profile ? 'Edit' : 'Set',
+					custom_id: `setsens:${slug}:${sensType.code}`,
+				})),
 			];
 			return {
 				type: InteractionResponseType.UpdateMessage,
 				data: {
-					components: buildSetSensComponents(profiles, profiles[0]?.name ?? slug),
+					components: buildSetSensComponents(profiles),
 					flags: MessageFlags.IsComponentsV2,
 					allowed_mentions: { parse: [], users: [] },
 				},

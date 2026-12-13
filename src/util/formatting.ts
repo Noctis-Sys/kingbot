@@ -21,11 +21,14 @@ export const sensTypeFromCode = (code: string): SensType | undefined => {
 	return SENS_TYPES.find((t) => t.code === code);
 };
 
-/** Renders a character's sens profiles. Pass `buttonFor` to attach a button to each row; omit it for a read-only view. */
+/**
+ * Renders a character's sens profiles. Pass `buttonFor` to attach a button to each row; omit it for a read-only view.
+ * Pass `emptyFooter` to add a small hint below the rows when the character has no sens data at all.
+ */
 export function buildSensContainer(
 	sensProfiles: SensProfile[],
-	emptyMessage: string,
 	buttonFor?: SensButtonBuilder,
+	emptyFooter?: string,
 ): APIContainerComponent {
 	// Set the header text
 	const header: APITextDisplayComponent = {
@@ -63,6 +66,11 @@ export function buildSensContainer(
 		} else {
 			components.push(textDisplay);
 		}
+	}
+
+	// A character with no sens rows comes back as one row whose type (and every sens field) is null.
+	if (emptyFooter && sensProfiles.every((p) => p.type === null)) {
+		components.push({ type: ComponentType.TextDisplay, content: `-# ${emptyFooter}` });
 	}
 
 	return {
