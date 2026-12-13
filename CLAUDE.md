@@ -96,9 +96,9 @@ The account is on the Workers Free plan: 100,000 D1 row writes/day, and since 20
 
 ## Secrets
 
-Two Discord apps (dev and prod) share the same four keys — `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID`, `DISCORD_TOKEN`, `DISCORD_TEST_GUILD_ID` — and they are stored differently. The Worker also reads three IDs for `isAllowed`: `OWNER_ID`, `KINGSMAN265_HQ` (guild) and `KINGSMAN265_HQ_STAFF` (role). They live in `.dev.vars` for dev and are set with `wrangler secret put` for prod. Without them nobody passes `isAllowed`, so `/setsens` is locked for everyone.
+Two Discord apps (dev and prod) share the same four keys — `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID`, `DISCORD_TOKEN`, `DISCORD_TEST_GUILD_ID` — and they are stored differently. The Worker also reads three IDs for `isAllowed`: `OWNER_ID`, `KINGSMAN265_HQ` (guild) and `KINGSMAN265_HQ_STAFF` (role). They live in `.dev.vars` for dev and are set with `wrangler secret put` for prod; Bitwarden holds a backup copy under the same unprefixed names (one set, shared by both apps). Without them nobody passes `isAllowed`, so `/setsens` is locked for everyone.
 
-- **Prod — Bitwarden Secrets Manager.** The `kingbot` project (id `032fda11-d238-4a6b-bd78-b4f60151e58c`) holds the prod app's `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID`, `DISCORD_TOKEN` and `DISCORD_TEST_GUILD_ID` under those exact names, plus the dev app's `DEV_DISCORD_PUBLIC_KEY`, `DEV_DISCORD_APPLICATION_ID` and `DEV_DISCORD_TOKEN`. The test guild ID is shared by both apps, so it has no `DEV_` copy. Run the `register:prod:*` scripts through `bws run`, which injects the secrets as environment variables:
+- **Prod — Bitwarden Secrets Manager.** The `kingbot` project (id `032fda11-d238-4a6b-bd78-b4f60151e58c`) holds the prod app's `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID`, `DISCORD_TOKEN` and `DISCORD_TEST_GUILD_ID` under those exact names, plus the dev app's `DEV_DISCORD_PUBLIC_KEY`, `DEV_DISCORD_APPLICATION_ID` and `DEV_DISCORD_TOKEN`, and the `isAllowed` IDs `OWNER_ID`, `KINGSMAN265_HQ` and `KINGSMAN265_HQ_STAFF`. The test guild ID and the `isAllowed` IDs are shared by both apps, so they have no `DEV_` copy. Run the `register:prod:*` scripts through `bws run`, which injects the secrets as environment variables:
 
   ```
   bws run --project-id 032fda11-d238-4a6b-bd78-b4f60151e58c -- npm run register:prod:guild
@@ -108,7 +108,7 @@ Two Discord apps (dev and prod) share the same four keys — `DISCORD_PUBLIC_KEY
 
   The npm scripts still pass `--env-file=.env`, and Node's `--env-file` never overrides variables already in the environment, so the injected values win. `.env` is kept as an **empty** gitignored file only because `--env-file` errors when the file is missing. Only `DISCORD_APPLICATION_ID`, `DISCORD_TOKEN` and `DISCORD_TEST_GUILD_ID` are consumed by registration; `DISCORD_PUBLIC_KEY` in Bitwarden is a backup, since the deployed Worker gets its copy from `wrangler secret put` and never reads `.env`. Running a `register:prod:*` script _without_ `bws run` fails on the missing variables.
 
-- **Dev — `.dev.vars`** (gitignored). The dev app's four keys. Injected into workerd by `wrangler dev` (where `DISCORD_PUBLIC_KEY` is the one the Worker uses) and loaded by `register:dev:*`. Dev is not injected via `bws`; the `DEV_` secrets in Bitwarden are a backup for restoring this file on a new device (`bws secret list <project-id>`).
+- **Dev — `.dev.vars`** (gitignored). The dev app's four keys, plus the three `isAllowed` IDs. Injected into workerd by `wrangler dev` (where `DISCORD_PUBLIC_KEY` is the one the Worker uses) and loaded by `register:dev:*`. Dev is not injected via `bws`; the `DEV_` secrets in Bitwarden are a backup for restoring this file on a new device (`bws secret list <project-id>`).
 
 Templates are committed (`.env.example`, `.dev.vars.example`, whitelisted in `.gitignore`); `.dev.vars.example` is copied and filled in with the dev app's values.
 
