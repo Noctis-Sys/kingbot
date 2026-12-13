@@ -81,8 +81,6 @@ export const setsens: Command = {
 		};
 	},
 	componentHandler: async (interaction, env, ctx) => {
-		// TODO: Implement component handler
-		// Send a modal to edit the sens profile
 		const i = interaction as APIMessageComponentInteraction;
 
 		if (!isAllowed(i, env)) {
@@ -119,13 +117,12 @@ export const setsens: Command = {
 		};
 	},
 	modalHandler: async (interaction, env, ctx) => {
-		// TODO: Implement modal handler
-
 		// Verify
 		if (!isAllowed(interaction, env)) {
 			return errorReply('You are not allowed to use this command.');
 		}
 
+		// Build profile for update
 		const i = interaction as APIModalSubmitInteraction;
 		const [slug, code] = i.data.custom_id.split(':').slice(1);
 		const sensType = sensTypeFromCode(code);
@@ -157,6 +154,7 @@ export const setsens: Command = {
 			dpi,
 		};
 
+		// Write the update to DB
 		try {
 			if (isAllCharacters(slug)) {
 				// Handle global sens profile update
@@ -170,6 +168,7 @@ export const setsens: Command = {
 			return errorReply('Failed to update sens profile. Please try again later.');
 		}
 
+		// Refresh the message with the updated sens profiles
 		try {
 			const profiles = isAllCharacters(slug) ? await getGlobalSensProfile(env.DB) : await getSensProfile(env.DB, slug);
 			const buildSetSensComponents = (profiles: SensProfile[]) => [

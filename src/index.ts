@@ -78,16 +78,24 @@ export default {
 		}
 
 		if (interaction.type === InteractionType.MessageComponent) {
-			const commandName = interaction.data.custom_id.split(':')[0];
-			const command = commandMap.get(commandName);
-			if (!command || !command.componentHandler) {
-				console.error(`[${commandName}] Unknown command or component handler not implemented`);
+			try {
+				const commandName = interaction.data.custom_id.split(':')[0];
+				const command = commandMap.get(commandName);
+				if (!command || !command.componentHandler) {
+					console.error(`[${commandName}] Unknown command or component handler not implemented`);
+					return Response.json({
+						type: InteractionResponseType.ChannelMessageWithSource,
+						data: { content: 'Unknown command or component handler not implemented', flags: MessageFlags.Ephemeral },
+					});
+				}
+				return Response.json(await command.componentHandler(interaction, env, ctx));
+			} catch (error) {
+				console.error(`[${interaction.data.custom_id}] Error handling component:`, error);
 				return Response.json({
 					type: InteractionResponseType.ChannelMessageWithSource,
-					data: { content: 'Unknown command or component handler not implemented', flags: MessageFlags.Ephemeral },
+					data: { content: 'An error occurred while processing the component. Please try again later.', flags: MessageFlags.Ephemeral },
 				});
 			}
-			return Response.json(await command.componentHandler(interaction, env, ctx));
 		}
 
 		if (interaction.type === InteractionType.ModalSubmit) {
