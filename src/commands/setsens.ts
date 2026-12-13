@@ -28,7 +28,7 @@ import { isAllowed } from '../util/verification';
 import { buildSensContainer, DEFAULT_DPI, SensType, sensTypeFromCode } from '../util/formatting';
 
 export const setsens: Command = {
-	developerOnly: true,
+	developerOnly: false,
 	definition: {
 		name: 'setsens',
 		description: 'Set a sens profile for a character',
