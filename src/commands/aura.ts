@@ -26,7 +26,7 @@ export const aura: Command = {
 			},
 		],
 	},
-	handler: async (interaction) => {
+	handler: async (interaction,env) => {
 		const i = interaction as APIChatInputApplicationCommandInteraction;
 		const invoker = i.member?.user ?? i.user;
 		if (!invoker) {
@@ -41,8 +41,11 @@ export const aura: Command = {
 		if (option && i.data.resolved?.users?.[option.value]) {
 			target = i.data.resolved.users[option.value];
 		}
-
-		const content = `<@${target.id}> has ${randInt(1, 1000)} aura`;
+		const rigged = await env.RIGGED_AURA.get(target.id);
+		let auraNumber: number;
+		if(rigged === 'TRUE') auraNumber = randInt(800, 1000);
+		else auraNumber = randInt(1, 1000);
+		const content = `<@${target.id}> has ${auraNumber} aura`;
 		return {
 			type: InteractionResponseType.ChannelMessageWithSource,
 			data: {
