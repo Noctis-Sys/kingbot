@@ -12,8 +12,7 @@ import {
 	APIModalSubmitInteraction,
 } from 'discord-api-types/v10';
 import type { Command } from './types';
-import { errorReply } from '@noctis-sys/discord-bot-core';
-import { getStringOption, getAutocompleteOption, getStringById } from '@noctis-sys/discord-bot-core';
+import { getStringOption, getAutocompleteOption, getStringById, errorReply, isAllowed } from '@noctis-sys/discord-bot-core';
 import {
 	getRosterData,
 	getSensProfile,
@@ -24,8 +23,8 @@ import {
 	setGlobalSensProfile,
 } from '../db/query';
 import { ALL_CHARACTERS, isAllCharacters, suggestsAllCharacters } from '../util/allCharacters';
-import { isAllowed } from '../util/verification';
 import { buildSensContainer, DEFAULT_DPI, SensType, sensTypeFromCode } from '../util/formatting';
+import { staffRule } from '../util/verification';
 
 /**
  * Sets the sens profile for a character or global profile. The handler, component handler and modal handler are gated by `isAllowed`; autocomplete is not.
@@ -51,7 +50,7 @@ export const setsens: Command = {
 		const i = interaction as APIChatInputApplicationCommandInteraction;
 		const query = getStringOption(i.data.options, 'character')?.toLowerCase();
 
-		if (!isAllowed(i, env)) {
+		if (!isAllowed(i, staffRule(env))) {
 			return errorReply('You are not allowed to use this command.');
 		}
 		let sensProfiles: SensProfile[];
@@ -88,7 +87,7 @@ export const setsens: Command = {
 	componentHandler: async (interaction, env, ctx) => {
 		const i = interaction as APIMessageComponentInteraction;
 
-		if (!isAllowed(i, env)) {
+		if (!isAllowed(i, staffRule(env))) {
 			return errorReply('You are not allowed to use this command.');
 		}
 
@@ -122,7 +121,7 @@ export const setsens: Command = {
 	},
 	modalHandler: async (interaction, env, ctx) => {
 		// Verify
-		if (!isAllowed(interaction, env)) {
+		if (!isAllowed(interaction, staffRule(env))) {
 			return errorReply('You are not allowed to use this command.');
 		}
 

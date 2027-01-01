@@ -1,26 +1,13 @@
-import {
-	APIChatInputApplicationCommandInteraction,
-	APIApplicationCommandAutocompleteInteraction,
-	APIMessageComponentInteraction,
-	APIModalSubmitInteraction,
-} from 'discord-api-types/v10';
+import type { AccessRule } from '@noctis-sys/discord-bot-core';
 
 /**
- * Checks if the user is allowed to use a command or interaction. Allowed users are either the bot owner or members of the Kingsman HQ guild with the staff role.
+ * Who may use staff-only commands: the bot owner anywhere, or members of the Kingsman HQ guild with the staff role.
  * @export
- * @param {APIChatInputApplicationCommandInteraction | APIApplicationCommandAutocompleteInteraction | APIMessageComponentInteraction | APIModalSubmitInteraction} interaction The interaction to check.
  * @param {Env} env The environment variables containing the bot owner ID, Kingsman HQ guild ID, and staff role ID.
- * @returns {boolean} True if the user is allowed, false otherwise.
+ * @returns {AccessRule} The rule to pass to the core's `isAllowed`.
  */
-export function isAllowed(
-	interaction:
-		| APIChatInputApplicationCommandInteraction
-		| APIApplicationCommandAutocompleteInteraction
-		| APIMessageComponentInteraction
-		| APIModalSubmitInteraction,
-	env: Env,
-): boolean {
-	const user = interaction.member?.user ?? interaction.user;
-	if (user?.id === env.OWNER_ID) return true;
-	return interaction.guild_id === env.KINGSMAN265_HQ && (interaction.member?.roles.includes(env.KINGSMAN265_HQ_STAFF) ?? false);
-}
+export const staffRule = (env: Env): AccessRule => ({
+	userIds: [env.OWNER_ID],
+	guildIds: [env.KINGSMAN265_HQ],
+	roleIds: [env.KINGSMAN265_HQ_STAFF],
+});
