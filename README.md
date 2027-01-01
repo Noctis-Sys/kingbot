@@ -2,20 +2,21 @@
 
 A Discord bot that runs as a Cloudflare Worker.
 
-It is an **interaction webhook**, not a Gateway bot. Discord POSTs each slash-command interaction to the Worker's public URL, and the Worker answers in the HTTP response. There is no persistent connection. The one piece of state is a D1 database (binding `DB`): `/charge` writes charge counts to it, and `/chargeleaderboard` and `/sens` read from it. Every other command is a pure function of its interaction payload.
+It is an **interaction webhook**, not a Gateway bot. Discord POSTs each slash-command interaction to the Worker's public URL, and the Worker answers in the HTTP response. There is no persistent connection. The one piece of state is a D1 database (binding `DB`): `/charge` and `/setsens` write to it, and `/chargeleaderboard` and `/sens` read from it. Every other command is a pure function of its interaction payload.
 
 The request pipeline, signature check and command registration come from [`@noctis-sys/discord-bot-core`](https://github.com/Noctis-Sys/discord-bot-core), installed from GitHub by tag. This repo holds kingbot's own commands, data and routes.
 
 ## Commands
 
-| Command              | Options                                      | What it does                                                                                                                    |
-| -------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `/ping`              | —                                            | Replies `Pong`. Developer-only, so it is never registered globally.                                                             |
-| `/aura`              | `target` (user, optional)                    | Rolls an "aura" number from 1–1000 for you or someone else.                                                                     |
-| `/duel`              | `target` (user, required)                    | Simulates a shootout between you and the target; the winner is a coin flip.                                                     |
-| `/sens`              | `character` (string, autocomplete, optional) | Prints a Marvel Rivals sensitivity profile, read from D1. With no argument, returns the `All Characters` profile.               |
-| `/charge`            | —                                            | Posts an embed of you charging into battle, with the global charge number in the footer. Each charge is counted per user in D1. |
-| `/chargeleaderboard` | —                                            | Shows the top 10 chargers and the global charge total. Read-only — viewing it does not count as a charge.                       |
+| Command              | Options                                      | What it does                                                                                                                                         |
+| -------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/ping`              | —                                            | Replies `Pong`. Developer-only, so it is never registered globally.                                                                                  |
+| `/aura`              | `target` (user, optional)                    | Rolls an "aura" number from 1–1000 for you or someone else.                                                                                          |
+| `/duel`              | `target` (user, required)                    | Simulates a shootout between you and the target; the winner is a coin flip.                                                                          |
+| `/sens`              | `character` (string, autocomplete, optional) | Prints a Marvel Rivals sensitivity profile, read from D1. With no argument, returns the `All Characters` profile.                                    |
+| `/setsens`           | `character` (string, autocomplete, optional) | Edits a sensitivity profile through buttons and a modal. Staff only: everyone else is refused. With no argument, edits the `All Characters` profile. |
+| `/charge`            | —                                            | Posts an embed of you charging into battle, with the global charge number in the footer. Each charge is counted per user in D1.                      |
+| `/chargeleaderboard` | —                                            | Shows the top 10 chargers and the global charge total. Read-only — viewing it does not count as a charge.                                            |
 
 ## Getting started
 
@@ -33,14 +34,7 @@ npm install
 
 ### Secrets
 
-The two gitignored env files belong to two different Discord applications. Copy the checked-in templates and fill in each app's values:
-
-```sh
-cp .dev.vars.example .dev.vars   # the DEV app
-cp .env.example .env             # the PROD app
-```
-
-Both templates carry the same four keys:
+The dev and prod Discord applications use the same four keys, stored in different places:
 
 ```
 DISCORD_PUBLIC_KEY="discord_public_key_here"
@@ -49,10 +43,18 @@ DISCORD_TOKEN="discord_token_here"
 DISCORD_TEST_GUILD_ID="discord_test_guild_id_here"
 ```
 
-- **`.dev.vars`** — the **dev** app's credentials. It is read twice: `wrangler dev` injects it into the local Worker, which uses `DISCORD_PUBLIC_KEY` for signature verification, and Node reads it for the `register:dev:*` scripts, which use `DISCORD_APPLICATION_ID`, `DISCORD_TOKEN`, and `DISCORD_TEST_GUILD_ID`.
-- **`.env`** — the **prod** app's credentials, read by Node for the `register:prod:*` scripts.
+- **Dev: `.dev.vars`** (gitignored). Copy the template with `cp .dev.vars.example .dev.vars` and fill in the **dev** app's values. It is read twice: `wrangler dev` injects it into the local Worker, which uses `DISCORD_PUBLIC_KEY` for signature verification, and Node reads it for the `register:dev:*` scripts, which use `DISCORD_APPLICATION_ID`, `DISCORD_TOKEN`, and `DISCORD_TEST_GUILD_ID`.
+- **Prod: Bitwarden Secrets Manager.** Run the `register:prod:*` scripts through `bws run`, which injects the **prod** app's values as environment variables. This needs the `bws` CLI on `PATH` and `BWS_ACCESS_TOKEN` set:
 
-Find all four in the Discord Developer Portal: the public key and application ID under **General Information**, the token under **Bot**, and the test guild ID by right-clicking your server with Developer Mode on.
+  ```sh
+  bws run --project-id 032fda11-d238-4a6b-bd78-b4f60151e58c -- npm run register:prod:guild
+  ```
+
+  The scripts still pass `--env-file=.env`, so an **empty** `.env` file must exist. Don't put secrets in it.
+
+The Worker also reads three IDs that decide who may use `/setsens`: `OWNER_ID` (a user, allowed anywhere), and `KINGSMAN265_HQ` (a server) with `KINGSMAN265_HQ_STAFF` (a role, allowed inside that server). Without them, `/setsens` refuses everyone. Set them in `.dev.vars` for dev and with `wrangler secret put` for prod.
+
+Find the four app keys in Discord: the public key and application ID under **General Information**, and the token under **Bot** in the [Developer Portal](https://discord.com/developers/applications), and the test guild ID by right-clicking your server with Developer Mode on.
 
 `wrangler types` derives the `Env` type from `.dev.vars`, so after adding a var there run `npm run cf-typegen` to make it visible to TypeScript. For production, set values with `wrangler secret put <NAME>` — `wrangler.jsonc` declares no `vars`. The deployed Worker's `DISCORD_PUBLIC_KEY` must be the prod app's.
 
@@ -79,14 +81,16 @@ If the commands are not immediately present, reload Discord (`ctrl+r` in both th
 
 The D1 database `kingbot-db` is bound as `env.DB` (`wrangler.jsonc`). Its schema and seed data live in `migrations/` as numbered `.sql` files:
 
-| Migration                | Contents                                                       |
-| ------------------------ | -------------------------------------------------------------- |
-| `0001_charge_counts.sql` | `counters` and `user_charges` — the `/charge` counts           |
-| `0002_hero_roster.sql`   | `hero_roster` — hero slugs and display names                   |
-| `0003_sens_table.sql`    | `sens_data` (per hero) and `global_sens_data` (All Characters) |
-| `0004_seed_data.sql`     | Seed rows for the roster and sens tables                       |
-| `0005_add_dpi.sql`       | Nullable `dpi` column on both sens tables (M&K rows only)      |
-| `0006_seed_dpi.sql`      | DPI values and the All Characters Mouse & Keyboard row         |
+| Migration                  | Contents                                                            |
+| -------------------------- | ------------------------------------------------------------------- |
+| `0001_charge_counts.sql`   | `counters` and `user_charges` — the `/charge` counts                |
+| `0002_hero_roster.sql`     | `hero_roster` — hero slugs and display names                        |
+| `0003_sens_table.sql`      | `sens_data` (per hero) and `global_sens_data` (All Characters)      |
+| `0004_seed_data.sql`       | Seed rows for the roster and sens tables                            |
+| `0005_add_dpi.sql`         | Nullable `dpi` column on both sens tables (M&K rows only)           |
+| `0006_seed_dpi.sql`        | DPI values and the All Characters Mouse & Keyboard row              |
+| `0007_season_11_5.sql`     | Nightcrawler and Dracula, plus the Season 11.5 sens values          |
+| `0008_require_mkb_dpi.sql` | Rebuilds both sens tables to require a DPI on Mouse & Keyboard rows |
 
 Apply migrations yourself — the push-to-deploy build does **not** run them:
 
@@ -95,31 +99,34 @@ npm run db:migrate:local    # the local database used by `npm run dev`
 npm run db:migrate:remote   # production — run BEFORE deploying code that depends on a new migration
 ```
 
-To change sens values or the roster, add a **new** migration (never edit one that has already been applied) or write directly with `npx wrangler d1 execute`. The data is read at request time, so no re-registering or redeploy is needed.
+To change sens values, use `/setsens`. To change the roster, or sens values in bulk, add a **new** migration (never edit one that has already been applied) or write directly with `npx wrangler d1 execute`. The data is read at request time, so no re-registering or redeploy is needed.
 
 ## Deploying and registering are independent steps
 
 Shipping the Worker updates the _handler_. It does not tell Discord the command _exists_. After changing any `definition` you need both:
 
 ```sh
-npm run deploy                # ships the handler
-npm run register:prod:global  # PUTs the definitions to Discord
+# ships the handler
+npm run deploy
+
+# PUTs the definitions to Discord
+bws run --project-id 032fda11-d238-4a6b-bd78-b4f60151e58c -- npm run register:prod:global
 ```
 
 The registration PUT is a **full replace**: a command dropped from the `commands` array disappears from Discord on the next run.
 
-Each script picks its Discord app by the env file it loads: `register:dev:*` read `.dev.vars` (the dev app), `register:prod:*` read `.env` (the prod app). The script prints the target application ID before doing anything. There is deliberately no `register:dev:global` — the dev app only ever registers to the test guild.
+Each script picks its Discord app by where its variables come from: `register:dev:*` read `.dev.vars` (the dev app), and `register:prod:*` get theirs from `bws run` (the prod app, see [Secrets](#secrets)). The script prints the target application ID before doing anything. There is deliberately no `register:dev:global` — the dev app only ever registers to the test guild.
 
 `scripts/register.ts` passes the commands to the core's `runRegister`. It requires the scope as its one positional argument — there is no default, and an unrecognized scope throws listing the valid ones rather than guessing a target, since a wrong guess here is destructive.
 
-| Script                               | Env file    | Scope          | Effect                                                                                                    |
+| Script                               | Variables   | Scope          | Effect                                                                                                    |
 | ------------------------------------ | ----------- | -------------- | --------------------------------------------------------------------------------------------------------- |
 | `npm run register:dev:guild`         | `.dev.vars` | `guild`        | PUTs every command to the dev app's `DISCORD_TEST_GUILD_ID`. Instant — use this while developing.         |
 | `npm run register:dev:clear-guild`   | `.dev.vars` | `clear-guild`  | PUTs `[]` to the dev app's test guild, removing its commands. Prompts to confirm.                         |
-| `npm run register:prod:guild`        | `.env`      | `guild`        | PUTs every command to the prod app's `DISCORD_TEST_GUILD_ID`. Instant.                                    |
-| `npm run register:prod:global`       | `.env`      | `global`       | PUTs to every guild, **excluding** `developerOnly` commands. Propagation can take up to an hour.          |
-| `npm run register:prod:clear-guild`  | `.env`      | `clear-guild`  | PUTs `[]` to the prod app's test guild, removing its commands. Prompts to confirm.                        |
-| `npm run register:prod:clear-global` | `.env`      | `clear-global` | PUTs `[]` globally, removing every global command. Prompts to confirm; guild registrations are untouched. |
+| `npm run register:prod:guild`        | `bws run`   | `guild`        | PUTs every command to the prod app's `DISCORD_TEST_GUILD_ID`. Instant.                                    |
+| `npm run register:prod:global`       | `bws run`   | `global`       | PUTs to every guild, **excluding** `developerOnly` commands. Propagation can take up to an hour.          |
+| `npm run register:prod:clear-guild`  | `bws run`   | `clear-guild`  | PUTs `[]` to the prod app's test guild, removing its commands. Prompts to confirm.                        |
+| `npm run register:prod:clear-global` | `bws run`   | `clear-global` | PUTs `[]` globally, removing every global command. Prompts to confirm; guild registrations are untouched. |
 
 `guild` and `clear-guild` throw when `DISCORD_TEST_GUILD_ID` is unset — there is no fallback to global. The clearing scopes prompt on stdin; pass `-- --yes` (or `-- -y`) to skip the prompt, which is **required** without a TTY — the script refuses to run unconfirmed rather than proceeding.
 
