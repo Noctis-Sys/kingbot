@@ -12,8 +12,8 @@ import {
 	APIModalSubmitInteraction,
 } from 'discord-api-types/v10';
 import type { Command } from './types';
-import { errorReply } from '../util/errorHandling';
-import { getStringOption, getAutocompleteOption, getStringById } from '../util/options';
+import { errorReply } from '@noctis-sys/discord-bot-core';
+import { getStringOption, getAutocompleteOption, getStringById } from '@noctis-sys/discord-bot-core';
 import {
 	getRosterData,
 	getSensProfile,

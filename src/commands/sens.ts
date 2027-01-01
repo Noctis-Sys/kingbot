@@ -6,8 +6,8 @@ import {
 	type APIApplicationCommandAutocompleteInteraction,
 } from 'discord-api-types/v10';
 import type { Command } from './types';
-import { errorReply } from '../util/errorHandling';
-import { getStringOption, getAutocompleteOption } from '../util/options';
+import { errorReply } from '@noctis-sys/discord-bot-core';
+import { getStringOption, getAutocompleteOption } from '@noctis-sys/discord-bot-core';
 import { getRosterData, getSensProfile, getGlobalSensProfile } from '../db/query';
 import { ALL_CHARACTERS, isAllCharacters, suggestsAllCharacters } from '../util/allCharacters';
 import { buildSensContainer } from '../util/formatting';

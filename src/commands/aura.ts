@@ -5,7 +5,7 @@ import {
 	type APIChatInputApplicationCommandInteraction,
 	type APIApplicationCommandInteractionDataUserOption,
 } from 'discord-api-types/v10';
-import { errorReply } from '../util/errorHandling';
+import { errorReply } from '@noctis-sys/discord-bot-core';
 import { randInt } from '../util/math';
 
 /**
