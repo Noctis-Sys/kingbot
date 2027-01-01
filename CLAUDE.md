@@ -49,7 +49,7 @@ There is **no test suite** — no `npm test`, nothing under `test/`. `npm run ty
 
 **Failure replies go through `errorReply`** (from the core), which produces an ephemeral message. Handlers return these instead of throwing — a thrown error would surface to the user as "The application did not respond". `createBot` does wrap the dispatch in a `try`/`catch` that logs `[createBot:command:<name>] Error handling command:` and returns a generic `errorReply`, but that is a backstop, not the intended path.
 
-**Rigged aura.** `/aura` looks up the target's user ID in the `RIGGED_AURA` KV namespace; the exact value `TRUE` makes the roll 800–1000 instead of 1–1000. It is a joke, and the maintainer manages the entries by hand in the Cloudflare dashboard. It is deliberately left out of the README, so don't document it there. Each entry is a stored Discord user ID, so a data deletion request must check this namespace as well as D1.
+**Rigged aura.** `/aura` looks up the target's user ID in the `RIGGED_AURA` KV namespace; the exact value `TRUE` makes the roll 800–1000 instead of 1–1000, and a failed lookup is logged and falls back to the normal roll. It is a joke, and the maintainer manages the entries by hand in the Cloudflare dashboard. It is deliberately left out of the README, so don't document it there. Each entry is a stored Discord user ID, so a data deletion request must check this namespace as well as D1.
 
 **`sens` is D1-driven.** All data lives in three tables (migrations `0002`/`0003`, queried from `src/db/query.ts`):
 

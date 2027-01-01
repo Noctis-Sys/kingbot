@@ -41,7 +41,14 @@ export const aura: Command = {
 		if (option && i.data.resolved?.users?.[option.value]) {
 			target = i.data.resolved.users[option.value];
 		}
-		const rigged = await env.RIGGED_AURA.get(target.id);
+		// A failed lookup (e.g. the KV free-tier daily limit) shouldn't stop the roll — it just isn't rigged.
+		let rigged: string | null = null;
+		try {
+			rigged = await env.RIGGED_AURA.get(target.id);
+		} catch (error) {
+			console.error('[aura:handler] Failed to read rigged aura:', error);
+		}
+
 		let auraNumber: number;
 		if (rigged === 'TRUE') auraNumber = randInt(800, 1000);
 		else auraNumber = randInt(1, 1000);
