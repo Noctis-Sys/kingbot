@@ -4,6 +4,8 @@ A Discord bot that runs as a Cloudflare Worker.
 
 It is an **interaction webhook**, not a Gateway bot. Discord POSTs each slash-command interaction to the Worker's public URL, and the Worker answers in the HTTP response. There is no persistent connection. The one piece of state is a D1 database (binding `DB`): `/charge` writes charge counts to it, and `/chargeleaderboard` and `/sens` read from it. Every other command is a pure function of its interaction payload.
 
+The request pipeline, signature check and command registration come from [`@noctis-sys/discord-bot-core`](https://github.com/Noctis-Sys/discord-bot-core), installed from GitHub by tag. This repo holds kingbot's own commands, data and routes.
+
 ## Commands
 
 | Command              | Options                                      | What it does                                                                                                                    |
@@ -108,7 +110,7 @@ The registration PUT is a **full replace**: a command dropped from the `commands
 
 Each script picks its Discord app by the env file it loads: `register:dev:*` read `.dev.vars` (the dev app), `register:prod:*` read `.env` (the prod app). The script prints the target application ID before doing anything. There is deliberately no `register:dev:global` — the dev app only ever registers to the test guild.
 
-`scripts/register.ts` requires the scope as its one positional argument — there is no default, and an unrecognized scope throws listing the valid ones rather than guessing a target, since a wrong guess here is destructive.
+`scripts/register.ts` passes the commands to the core's `runRegister`. It requires the scope as its one positional argument — there is no default, and an unrecognized scope throws listing the valid ones rather than guessing a target, since a wrong guess here is destructive.
 
 | Script                               | Env file    | Scope          | Effect                                                                                                    |
 | ------------------------------------ | ----------- | -------------- | --------------------------------------------------------------------------------------------------------- |
@@ -146,34 +148,37 @@ Both proxy the pages hosted on the Cloudflare Pages site `https://kingbot-c36.pa
 
 ```
 src/
-  index.ts                the entire request pipeline
+  index.ts                calls createBot with the commands and routes
+  routes.ts               unsigned GET routes: /health and the legal pages
   commands/
     index.ts              the commands array — the single registration point
-    types.ts              the Command interface
-    ping.ts aura.ts duel.ts sens.ts
+    types.ts              the core's Command type, bound to this bot's Env
+    ping.ts aura.ts duel.ts sens.ts setsens.ts
     charge.ts             /charge — embed + recordCharge
     chargeLeaderboard.ts  /chargeleaderboard — read-only top 10
   db/
     charges.ts            recordCharge, getChargeLeaderboard
     query.ts              sens and hero-roster queries
   util/
-    errorHandling.ts      errorReply — ephemeral failure messages
+    allCharacters.ts      the All Characters pseudo-entry for /sens and /setsens
+    formatting.ts         sens types and the shared sens message layout
     math.ts               randInt(min, max), inclusive on both ends
-    options.ts            getStringOption(options, name), getAutocompleteOption(options)
+    verification.ts       staffRule(env) — who may use staff-only commands
 scripts/
-  register.ts             PUTs the definitions to Discord (runs in Node, not workerd)
+  register.ts             calls runRegister to PUT the definitions to Discord (runs in Node, not workerd)
 migrations/               numbered D1 schema + seed .sql files
 docs/                     legal page sources (terms-of-service.html, privacy-policy.html)
 ```
 
-`src/index.ts` is the whole request pipeline:
+`src/index.ts` calls the core's `createBot`, which handles each request in this order:
 
 1. **GET routes** — `/health`, `/legal/terms-of-service`, `/legal/privacy-policy` — are matched first and served without a signature check.
 2. Everything else has its Ed25519 signature verified; a missing or invalid signature returns `401`.
 3. `InteractionType.Ping` gets a Pong.
 4. `ApplicationCommand` is dispatched to the command's `handler` via `commandMap`. An unknown name gets an ephemeral `Unknown command`.
 5. `ApplicationCommandAutocomplete` is dispatched to the command's `autocomplete` handler. A missing command, a command without `autocomplete`, or a thrown error all return an empty `choices` list.
-6. Anything else falls through to a `400`.
+6. `MessageComponent` and `ModalSubmit` are dispatched to the command named before the first `:` in the `custom_id`, through its `componentHandler` or `modalHandler`.
+7. Anything else falls through to a `400`.
 
 ## Adding a command
 
@@ -210,11 +215,11 @@ A few payload idioms worth knowing: the invoker is `interaction.member?.user ?? 
 
 **D1 is the only state, and it degrades rather than fails.** Charge counts are stored per Discord user across every server and DM, so the leaderboard can list users from other servers (they render as unknown `<@id>` mentions). The account is on the Workers Free plan — 100,000 D1 row writes/day, and queries fail once a daily limit is hit until midnight UTC. A charge costs 2 row writes, and every index on a written column would add one more, which is why `user_charges.count` is unindexed. D1 calls are wrapped so a failure degrades the reply instead of breaking it: if `recordCharge` fails, `/charge` still replies, just without the footer count. Keep new D1 calls on that path.
 
-**One array feeds both consumers.** The `commands` array in `src/commands/index.ts` produces `commandMap` for runtime dispatch and supplies `scripts/register.ts` with the definitions PUT to Discord.
+**One array feeds both consumers.** The `commands` array in `src/commands/index.ts` goes to `createBot` for runtime dispatch and supplies `scripts/register.ts` with the definitions PUT to Discord.
 
 **Guild scope for development, global for release.** Guild registrations propagate instantly; global ones can take up to an hour. `developerOnly` is a _registration-time_ filter that holds a command out of the global PUT — which is why `/ping` exists in the test guild and nowhere else. It does not gate dispatch: a developer-only command still runs wherever it is already registered.
 
-**Command failures are returned, not thrown.** Handlers return an ephemeral `errorReply` so the user gets a specific message; a thrown error would surface as "The application did not respond". The `try`/`catch` in `index.ts` is a backstop that logs and returns a generic reply, not the intended path.
+**Command failures are returned, not thrown.** Handlers return an ephemeral `errorReply` so the user gets a specific message; a thrown error would surface as "The application did not respond". The `try`/`catch` in the core's `createBot` is a backstop that logs and returns a generic reply, not the intended path.
 
 **Mentions render but never ping.** Every message that interpolates a user sets `allowed_mentions: { parse: [], users: [] }`, so `<@id>` displays as a name without generating a notification. Content is assembled from user-supplied targets, so allow-nothing is the safe default.
 
