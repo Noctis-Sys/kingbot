@@ -1,6 +1,6 @@
 import { InteractionResponseType } from 'discord-api-types/v10';
 import type { Command } from './types';
-import { errorReply } from '../util/errorHandling';
+import { errorReply } from '@noctis-sys/discord-bot-core';
 import { getChargeLeaderboard } from '../db/charges';
 import { CHARGE_COLOR } from './charge';
 

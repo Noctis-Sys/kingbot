@@ -4,7 +4,7 @@ DISCORD_APPLICATION_ID="discord_application_id_here"
 DISCORD_TOKEN="discord_token_here"
 DISCORD_TEST_GUILD_ID="discord_test_guild_id_here"
 
-# /setsens access — read by isAllowed (src/util/verification.ts): OWNER_ID passes anywhere; members with the
+# /setsens access — read by staffRule (src/util/verification.ts): OWNER_ID passes anywhere; members with the
 # KINGSMAN265_HQ_STAFF role pass inside the KINGSMAN265_HQ guild. With all three unset, /setsens rejects everyone.
 OWNER_ID="your_discord_user_id_here"
 KINGSMAN265_HQ="hq_guild_id_here"

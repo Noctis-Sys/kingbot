@@ -7,7 +7,7 @@ import {
 	type DefaultUserAvatarAssets,
 } from 'discord-api-types/v10';
 import type { Command } from './types';
-import { errorReply } from '../util/errorHandling';
+import { errorReply } from '@noctis-sys/discord-bot-core';
 import { recordCharge } from '../db/charges';
 
 // Must be a direct link to the .gif file — embeds don't render a GIF from a page URL.

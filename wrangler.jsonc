@@ -7,9 +7,7 @@
 	"name": "kingbot",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-08-20",
-	"compatibility_flags": [
-		"nodejs_compat"
-	],
+	"compatibility_flags": ["nodejs_compat"],
 	"observability": {
 		"enabled": true,
 	},
@@ -17,14 +15,14 @@
 	"d1_databases": [
 		{
 			"binding": "DB",
-			"database_id": "b3fac634-db9a-4dc0-91d2-0a85429d71a2"
-		}
+			"database_id": "b3fac634-db9a-4dc0-91d2-0a85429d71a2",
+		},
 	],
 	"kv_namespaces": [
 		{
 			"binding": "RIGGED_AURA",
-			"id": "29409e606d534fc1b62497292f74208c"
-		}
+			"id": "29409e606d534fc1b62497292f74208c",
+		},
 	],
 	/**
 	 * Smart Placement
