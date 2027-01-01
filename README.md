@@ -2,7 +2,7 @@
 
 A Discord bot that runs as a Cloudflare Worker.
 
-It is an **interaction webhook**, not a Gateway bot. Discord POSTs each slash-command interaction to the Worker's public URL, and the Worker answers in the HTTP response. There is no persistent connection. The one piece of state is a D1 database (binding `DB`): `/charge` and `/setsens` write to it, and `/chargeleaderboard` and `/sens` read from it. Every other command is a pure function of its interaction payload.
+It is an **interaction webhook**, not a Gateway bot. Discord POSTs each slash-command interaction to the Worker's public URL, and the Worker answers in the HTTP response. There is no persistent connection. Its main state is a D1 database (binding `DB`): `/charge` and `/setsens` write to it, and `/chargeleaderboard` and `/sens` read from it. The other commands store nothing.
 
 The request pipeline, signature check and command registration come from [`@noctis-sys/discord-bot-core`](https://github.com/Noctis-Sys/discord-bot-core), installed from GitHub by tag. This repo holds kingbot's own commands, data and routes.
 
@@ -220,7 +220,7 @@ A few payload idioms worth knowing: the invoker is `interaction.member?.user ?? 
 
 **Ed25519 signature verification is the only trust boundary for interactions.** The Worker URL is public and unauthenticated, so every interaction POST is verified with `verifyKey` against `DISCORD_PUBLIC_KEY` before anything else runs; a missing or invalid signature returns `401`. The only exceptions are the fixed GET routes (`/health`, `/legal/*`), which are matched before verification and touch no interaction data. The raw body is read as **text first** — the signature covers the exact bytes, so parsing before verifying would break it. Never call `request.json()` ahead of verification.
 
-**D1 is the only state, and it degrades rather than fails.** Charge counts are stored per Discord user across every server and DM, so the leaderboard can list users from other servers (they render as unknown `<@id>` mentions). The account is on the Workers Free plan — 100,000 D1 row writes/day, and queries fail once a daily limit is hit until midnight UTC. A charge costs 2 row writes, and every index on a written column would add one more, which is why `user_charges.count` is unindexed. D1 calls are wrapped so a failure degrades the reply instead of breaking it: if `recordCharge` fails, `/charge` still replies, just without the footer count. Keep new D1 calls on that path.
+**D1 holds the bot's data, and it degrades rather than fails.** Charge counts are stored per Discord user across every server and DM, so the leaderboard can list users from other servers (they render as unknown `<@id>` mentions). The account is on the Workers Free plan — 100,000 D1 row writes/day, and queries fail once a daily limit is hit until midnight UTC. A charge costs 2 row writes, and every index on a written column would add one more, which is why `user_charges.count` is unindexed. D1 calls are wrapped so a failure degrades the reply instead of breaking it: if `recordCharge` fails, `/charge` still replies, just without the footer count. Keep new D1 calls on that path.
 
 **One array feeds both consumers.** The `commands` array in `src/commands/index.ts` goes to `createBot` for runtime dispatch and supplies `scripts/register.ts` with the definitions PUT to Discord.
 

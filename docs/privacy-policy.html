@@ -143,7 +143,7 @@
 		<main>
 			<p class="eyebrow">kingbot</p>
 			<h1>Privacy Policy</h1>
-			<p class="updated">Last updated: November 1, 2026</p>
+			<p class="updated">Last updated: January 1, 2027</p>
 
 			<p>
 				This Privacy Policy explains what information <strong>kingbot</strong> (the &ldquo;Bot&rdquo;) receives, what it stores, and what
@@ -182,7 +182,8 @@
 			<p>
 				Most commands store nothing: the interaction payload is processed in memory to generate a response and is then discarded. For
 				example, <code>/sens</code>, including its autocomplete suggestions, only reads public game-setting data and stores nothing about
-				you. The exception is <code>/charge</code>, which keeps a running count. We store:
+				you. The exception is <code>/charge</code>, which keeps a running count. We may also store your Discord user ID if you ask us to
+				change how a command responds to you. We store:
 			</p>
 			<div class="table-wrap">
 				<table>
@@ -204,11 +205,16 @@
 							<td>Show the charge number on each <code>/charge</code> and on the leaderboard</td>
 							<td>Same as above. This is a single number and is not linked to any user.</td>
 						</tr>
+						<tr>
+							<td>Your Discord user ID, if you ask us to change how a command responds to you</td>
+							<td>Apply the change you asked for</td>
+							<td>Until you ask us to remove it, or the Bot is discontinued</td>
+						</tr>
 					</tbody>
 				</table>
 			</div>
 			<p>
-				A record is created the first time you use <code>/charge</code>. Using other commands, or viewing the leaderboard with
+				A charge record is created the first time you use <code>/charge</code>. Using other commands, or viewing the leaderboard with
 				<code>/chargeleaderboard</code>, does not create one. We do not store your username, display name, avatar, server ID, channel ID, or
 				any message content.
 			</p>
@@ -232,8 +238,8 @@
 			<h2>5. Where data is processed</h2>
 			<p>
 				The Bot runs on <a href="https://www.cloudflare.com/privacy/">Cloudflare Workers</a>, which processes requests at edge locations
-				worldwide. Stored data, described in section 3, is kept in Cloudflare D1. Cloudflare acts as a data processor on our behalf and is
-				subject to its own privacy commitments.
+				worldwide. Stored data, described in section 3, is kept in Cloudflare D1 and Cloudflare Workers KV. Cloudflare acts as a data
+				processor on our behalf and is subject to its own privacy commitments.
 			</p>
 
 			<h2>6. Sharing</h2>
