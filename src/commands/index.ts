@@ -12,4 +12,3 @@ import { chargeLeaderboard } from './chargeLeaderboard';
  * @type {Command[]}
  */
 export const commands = [ping, duel, aura, sens, charge, setsens, chargeLeaderboard];
-

@@ -1,4 +1,4 @@
-import { RouteHandler } from "@noctis-sys/discord-bot-core";
+import { RouteHandler } from '@noctis-sys/discord-bot-core';
 
 export const routes: Record<string, RouteHandler<Env>> = {
 	'/health': () => new Response('OK', { status: 200 }),
